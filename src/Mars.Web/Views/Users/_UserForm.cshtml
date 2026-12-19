@@ -1,0 +1,140 @@
+@model AdminPage
+@using Microsoft.AspNetCore.Mvc.ModelBinding
+@{
+    var user = Model.User ?? new UserEditInput();
+    var creating = Model.Panel == "new";
+    var resetting = Model.Panel == "reset";
+    var command = creating ? "create" : resetting ? "reset" : "edit";
+    var issuesPassword = creating || resetting;
+    var icons = Url.Content("~/img/icons.svg");
+    var cancelUrl = Model.Url() + (creating || Model.TargetId is null ? "#add-record" : $"#admin-record-{Model.TargetId}");
+    var label = resetting ? "Сбросить пароль" : "Сохранить";
+    string? Invalid(string field) => ViewData.ModelState.GetFieldValidationState(field) == ModelValidationState.Invalid ? "true" : null;
+}
+<form class="admin-form" action="@Model.Post(command, Model.TargetId)" method="post" data-admin-edit data-admin-issue="@issuesPassword.ToString().ToLowerInvariant()" autocomplete="off">
+    @Html.AntiForgeryToken()
+    @if (creating)
+    {
+        <input type="hidden" name="CommandId" value="@user.CommandId" />
+    }
+    else
+    {
+        <input type="hidden" name="Version" value="@user.Version" />
+    }
+
+    <div class="admin-form-body">
+        <div class="admin-info">
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#info"></use></svg>
+            <p>@(resetting ? "Пользователь сменит временный пароль при следующем входе. Действующие сеансы завершатся." : "Роль определяет доступные действия.")</p>
+        </div>
+        <p class="field-hint admin-required-note">Поля со звёздочкой обязательны.</p>
+        @if (!resetting)
+        {
+            <div class="form-field">
+                <label for="admin-full-name">ФИО <span class="admin-required" aria-hidden="true">*</span></label>
+                <input class="form-input" id="admin-full-name" name="FullName" value="@user.FullName" required maxlength="300" autocomplete="off" placeholder="Введите ФИО"
+                       aria-describedby="admin-full-name-error" aria-invalid="@Invalid("FullName")" />
+                @Html.ValidationMessage("FullName", "", new { @class = "field-message", id = "admin-full-name-error" })
+            </div>
+            <div class="form-field">
+                <label for="admin-login">Логин <span class="admin-required" aria-hidden="true">*</span></label>
+                <input class="form-input" id="admin-login" name="Login" value="@user.Login" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="Введите логин"
+                       aria-describedby="admin-login-error" aria-invalid="@Invalid("Login")" />
+                @Html.ValidationMessage("Login", "", new { @class = "field-message", id = "admin-login-error" })
+            </div>
+            <div class="form-field">
+                <label for="admin-role">Роль <span class="admin-required" aria-hidden="true">*</span></label>
+                <div class="admin-native-select">
+                    <select class="form-input" id="admin-role" name="Role" required data-admin-role aria-describedby="admin-role-error"
+                            aria-invalid="@Invalid("Role")">
+                        <option value="">Выберите роль</option>
+                        @foreach (var role in AdminRoles.Names)
+                        {
+                            <option value="@role.Key" selected="@(role.Key == user.Role)">@role.Value</option>
+                        }
+                    </select>
+                    <svg class="icon admin-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+                </div>
+                @Html.ValidationMessage("Role", "", new { @class = "field-message", id = "admin-role-error" })
+            </div>
+            <div class="form-field admin-sites">
+                <p class="admin-field-label" id="admin-sites-label">Участки</p>
+                <p class="admin-global-sites">Все участки</p>
+                <details class="admin-site-picker" data-admin-site-picker open="@(Invalid("SiteIds") is not null)">
+                    <summary class="form-input admin-select" aria-describedby="admin-sites-label admin-sites-error">
+                        <span data-admin-site-label>@(user.SiteIds.Length == 0 ? "Выберите участки" : $"Выбрано: {user.SiteIds.Length}")</span>
+                        <svg class="icon admin-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+                    </summary>
+                    <fieldset class="admin-site-options" data-admin-sites aria-describedby="admin-sites-hint admin-sites-error">
+                        <legend class="visually-hidden">Выбор участков</legend>
+                        <p class="field-hint" id="admin-sites-hint">Выберите хотя бы один активный участок для рабочей роли.</p>
+                        @if (!Model.SiteOptions.Any(site => site.IsActive))
+                        {
+                            <p class="field-hint">Активных участков пока нет.</p>
+                        }
+                        @foreach (var site in Model.SiteOptions.Where(site => site.IsActive || user.SiteIds.Contains(site.Id)))
+                        {
+                            <label class="admin-check">
+                                <input type="checkbox" name="SiteIds" value="@site.Id" checked="@user.SiteIds.Contains(site.Id)" disabled="@(!site.IsActive)" />
+                                @(site.IsActive ? site.Name : $"{site.Name} (отключён)")
+                            </label>
+                        }
+                    </fieldset>
+                </details>
+                @Html.ValidationMessage("SiteIds", "", new { @class = "field-message", id = "admin-sites-error" })
+            </div>
+            <div class="form-field">
+                <label class="admin-check"><input type="checkbox" name="IsActive" value="true" checked="@user.IsActive" /> Активная учётная запись</label>
+                <input type="hidden" name="IsActive" value="false" />
+                @Html.ValidationMessage("IsActive", "", new { @class = "field-message" })
+            </div>
+        }
+        else
+        {
+            <p class="admin-reset-target">@user.FullName (@user.Login)</p>
+        }
+
+        @if (issuesPassword)
+        {
+            <div class="form-field">
+                <label for="admin-password">Временный пароль</label>
+                <input type="password" class="form-input" id="admin-password" name="Password" maxlength="128" autocomplete="new-password" data-admin-password-input
+                       aria-describedby="admin-password-hint admin-password-error" aria-invalid="@Invalid("Password")" />
+                <p class="field-hint" id="admin-password-hint">Введите от 12 до 128 символов или выберите генерацию.</p>
+                @Html.ValidationMessage("Password", "", new { @class = "field-message", id = "admin-password-error" })
+                <label class="admin-check"><input type="checkbox" name="Generate" value="true" checked="@user.Generate" data-admin-generate /> Сгенерировать пароль</label>
+                @Html.ValidationMessage("Generate", "", new { @class = "field-message" })
+            </div>
+        }
+
+        @if (resetting || (!creating && Model.OriginalIsActive))
+        {
+            <div class="form-field admin-confirm" data-admin-confirm>
+                <label class="admin-check">
+                    <input type="checkbox" name="Confirmed" value="true" checked="@user.Confirmed" required="@resetting" />
+                    @(resetting ? "Подтверждаю сброс пароля" : "Подтверждаю отключение учётной записи")
+                </label>
+                @if (!resetting)
+                {
+                    <p class="field-hint">Подтвердите при отключении. Сотрудник потеряет доступ, а его сеансы завершатся.</p>
+                }
+                @Html.ValidationMessage("Confirmed", "", new { @class = "field-message" })
+            </div>
+        }
+
+        @if (!creating && !resetting)
+        {
+            <a class="admin-secondary-action" href="@Model.Url("reset", Model.TargetId)">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#key"></use></svg>
+                Сбросить пароль
+            </a>
+        }
+        <p class="form-message form-message--error" role="alert" data-admin-submit-error hidden></p>
+    </div>
+
+    <div class="admin-form-actions">
+        <button type="submit" class="button button--primary" data-admin-submit data-busy-label="Сохранение…">@label</button>
+        <a class="button button--outline" href="@cancelUrl" data-admin-close>Отмена</a>
+        <span class="visually-hidden" role="status" data-admin-submit-status></span>
+    </div>
+</form>

@@ -1,0 +1,106 @@
+@model AdminPage
+@{
+    var isFiltered = !string.IsNullOrWhiteSpace(Model.Query.Q) || Model.Query.Roles.Length != 0 ||
+        Model.Query.Sites.Length != 0 || Model.Query.Active.HasValue;
+    var icons = Url.Content("~/img/icons.svg");
+}
+<div class="admin-fragment" data-admin-fragment data-result-count="@Model.Total" data-create-url="@Model.Url("new")">
+    @if (Model.Total == 0)
+    {
+        <div class="admin-empty">
+            @if (isFiltered)
+            {
+                <h2>По выбранным условиям ничего не найдено</h2>
+                <p>Измените условия поиска или сбросьте фильтры.</p>
+                <a class="button button--outline" data-admin-list-link href="@Model.Path">Сбросить фильтры</a>
+            }
+            else
+            {
+                <h2>Записей пока нет</h2>
+                <a class="button button--primary" href="@Model.Url("new")">Добавить первую запись</a>
+            }
+        </div>
+        <div class="admin-paging"><p>Всего: <strong>0</strong></p></div>
+    }
+    else
+    {
+        <div class="admin-table-scroll" role="region" aria-label="@Model.Title" tabindex="0">
+            @if (Model.IsUsers)
+            {
+                <table class="admin-table admin-table--users">
+                    <thead>
+                    <tr>
+                        <th scope="col">Сотрудник</th>
+                        <th scope="col">Логин</th>
+                        <th scope="col">Роль</th>
+                        <th scope="col">Участки</th>
+                        <th scope="col">Статус</th>
+                        <th scope="col">Последний вход</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr>
+                            <th scope="row">
+                                <a class="admin-record" id="admin-record-@user.Id" href="@Model.Url("edit", user.Id)">
+                                    <span class="admin-avatar" aria-hidden="true">@AdminPage.Initials(user.FullName)</span>
+                                    <span>@user.FullName</span>
+                                </a>
+                            </th>
+                            <td>@user.Login</td>
+                            <td>@AdminPage.RoleName(user.Role)</td>
+                            <td>@(user.Role == "Administrator" ? "Все участки" : string.Join(", ", user.SiteNames))</td>
+                            <td><span class="admin-badge @(user.IsActive ? "admin-badge--active" : "")">@(user.IsActive ? "Активен" : "Отключён")</span></td>
+                            <td>@AdminPage.LastLogin(user.LastLogin)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <table class="admin-table admin-table--catalog">
+                    <thead>
+                    <tr>
+                        <th scope="col">Код</th>
+                        <th scope="col">Название</th>
+                        <th scope="col">Статус</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var entry in Model.Entries)
+                    {
+                        <tr>
+                            <td>@entry.Code</td>
+                            <th scope="row"><a class="admin-record" id="admin-record-@entry.Id" href="@Model.Url("edit", entry.Id)">@entry.Name</a></th>
+                            <td><span class="admin-badge @(entry.IsActive ? "admin-badge--active" : "")">@(entry.IsActive ? "Активен" : "Отключён")</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </div>
+        <div class="admin-paging">
+            <p>Всего: <strong>@Model.Total</strong></p>
+            @if (Model.Pages > 1)
+            {
+                <nav aria-label="Страницы результатов" class="admin-page-links">
+                    @if (Model.Query.Page > 1)
+                    {
+                        <a class="button button--outline admin-page-link" data-admin-list-link href="@Model.Url(page: Model.Query.Page - 1)" aria-label="Предыдущая страница">
+                            <svg class="icon admin-chevron-left" aria-hidden="true"><use href="@(icons)#chevron-right"></use></svg>
+                        </a>
+                    }
+                    <span>Страница @Model.Query.Page из @Model.Pages</span>
+                    @if (Model.Query.Page < Model.Pages)
+                    {
+                        <a class="button button--outline admin-page-link" data-admin-list-link href="@Model.Url(page: Model.Query.Page + 1)" aria-label="Следующая страница">
+                            <svg class="icon" aria-hidden="true"><use href="@(icons)#chevron-right"></use></svg>
+                        </a>
+                    }
+                </nav>
+            }
+        </div>
+    }
+</div>

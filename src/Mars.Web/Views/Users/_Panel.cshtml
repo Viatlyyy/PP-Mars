@@ -1,0 +1,65 @@
+@model AdminPage
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var baseUrl = Model.Url();
+    var closeUrl = baseUrl + (Model.Panel == "new" || Model.TargetId is null ? "#add-record" : $"#admin-record-{Model.TargetId}");
+    var title = (Model.Kind, Model.Panel) switch
+    {
+        (_, "issued") => "Временный пароль",
+        ("users", "new") => "Новый пользователь",
+        ("users", "reset") => "Сброс пароля",
+        ("users", _) => "Редактирование пользователя",
+        ("sites", "new") => "Новый участок",
+        ("sites", _) => "Редактирование участка",
+        (_, "new") => "Новая категория",
+        _ => "Редактирование категории"
+    };
+}
+<aside class="admin-card admin-panel" aria-labelledby="admin-panel-title" data-admin-panel>
+    <div class="admin-panel-heading">
+        <h2 id="admin-panel-title" tabindex="-1">@title</h2>
+        <a class="admin-close" href="@closeUrl" aria-label="Закрыть форму" data-admin-close>
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#close"></use></svg>
+        </a>
+    </div>
+
+    @if (Model.Panel == "issued")
+    {
+        <div class="admin-issued" data-admin-issued data-return-url="@baseUrl">
+            @if (Model.Feedback is not null)
+            {
+                <p class="form-message form-message--success" role="status">@Model.Feedback</p>
+            }
+            <p>Скопируйте пароль сейчас. После закрытия его можно получить только новым сбросом пароля.</p>
+            <div class="admin-issued-actions">
+                <output class="admin-issued-password" aria-label="Временный пароль" data-admin-password>@Model.IssuedPassword</output>
+                <button type="button" class="button button--outline" data-admin-copy hidden>
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#copy"></use></svg>
+                    Копировать
+                </button>
+            </div>
+            <p role="status" data-admin-copy-status></p>
+            <a class="button button--primary" href="@closeUrl" data-admin-close>Готово</a>
+        </div>
+    }
+    else
+    {
+        @Html.ValidationSummary(false, "Проверьте форму", new { @class = "form-message form-message--error admin-validation", role = "alert" })
+        @if (Model.CurrentSummary is not null)
+        {
+            <div class="form-message form-message--notice admin-current">
+                <p>Текущие данные</p>
+                <p>@Model.CurrentSummary</p>
+                <a href="@Model.Url(Model.Panel, Model.TargetId)">Открыть актуальную запись</a>
+            </div>
+        }
+        @if (Model.IsUsers)
+        {
+            <partial name="_UserForm" model="Model" />
+        }
+        else
+        {
+            <partial name="_CatalogForm" model="Model" />
+        }
+    }
+</aside>
