@@ -1,0 +1,11 @@
+@model DashboardView
+@{ Layout = "_OverviewLayout"; ViewData["Title"] = "Обзор"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/requests.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+@section Scripts { <script src="~/js/dashboard.js" asp-append-version="true" defer></script> }
+<div class="dashboard" data-dashboard data-login="@Url.Content("~/account/login")">
+    <partial name="_Dashboard" model="Model" />
+    <div class="dashboard-message" data-dashboard-message role="status" aria-live="polite"></div>
+</div>

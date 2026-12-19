@@ -49,6 +49,10 @@
                     Меню
                 </summary>
                 <nav class="sidebar-nav" id="primary-navigation" aria-label="Основная навигация">
+                    <a class="sidebar-link" asp-controller="Home" asp-action="Index" aria-current="@(isOverview ? "page" : null)">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="@(icons)#home"></use></svg>
+                        Обзор
+                    </a>
                     @if (account is not null)
                     {
                         <a class="sidebar-link" href="@Url.Content("~/requests")" aria-current="@(isRequestsIndex ? "page" : isRequests ? "location" : null)">
