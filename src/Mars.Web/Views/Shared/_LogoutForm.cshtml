@@ -1,0 +1,7 @@
+<form asp-controller="Account" asp-action="Logout" method="post" class="logout-form" data-lock-submit>
+    <button type="submit" class="button button--outline logout-button" data-submit-button data-busy-label="Выход…">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="@(Url.Content("~/img/icons.svg"))#log-out"></use></svg>
+        <span data-submit-label>Выйти</span>
+    </button>
+    <span class="visually-hidden" role="status" data-submit-status></span>
+</form>

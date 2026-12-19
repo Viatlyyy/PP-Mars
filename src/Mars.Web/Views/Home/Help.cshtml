@@ -1,0 +1,15 @@
+@using Mars.Data.Model
+@model HelpPage
+@{ Layout="_OverviewLayout"; ViewData["Title"]="Помощь"; }
+@section Styles { <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" /> }
+<div class="help-page">
+<header class="dashboard-heading"><div><h1 id="page-title">Помощь в работе</h1><p class="dashboard-updated">@Model.RoleName · @Model.Scope</p></div></header>
+<section class="dashboard-panel help-section" id="help-role"><h2>Ваша роль — @Model.RoleName</h2>
+@if(Model.Role==WorkRoles.Administrator){<p>Вы сопровождаете учётные записи, участки, справочники и паспорта оборудования, читаете заявки всех участков. Администрирование не предоставляет права выполнять ремонт или принимать результат.</p>}
+else if(Model.Role==WorkRoles.Manager){<p>Вы читаете оборудование, заявки и историю доступных участков. Изменять ремонтные данные и принимать результаты в роли руководителя нельзя.</p>}
+else if(Model.Role==WorkRoles.RepairCoordinator){<p>Вы регистрируете и рассматриваете заявки своих участков, подтверждаете категорию, назначаете исполнителя и срок, управляете ремонтом и паспортами. Действие за исполнителя требует причины и указания фактического исполнителя. Такое действие делает вас участником эпизода и исключает самостоятельную приёмку.</p>}
+else if(Model.Role==WorkRoles.Technician){<p>Вы видите свои и назначенные вам заявки в разрешённых участках. Регистрируйте неисправности, выполняйте назначенный ремонт, фиксируйте ожидание и результат. Самостоятельная приёмка выполненного вами эпизода запрещена.</p>}
+else{<p>Вы регистрируете неисправности и видите заявки своих участков. Свою новую заявку можно исправить до назначения исполнителя. Проверяйте и принимайте результат своих обращений, если не участвовали в соответствующем ремонте.</p>}
+</section>
+<section class="dashboard-panel help-section" id="help-contact"><h2>Поддержка</h2><p>@(string.IsNullOrWhiteSpace(Model.Contact)?"Обратитесь к администратору вашей организации для уточнения доступа и служебного контакта.":Model.Contact)</p><p>Версия приложения: @Model.Version</p><a href="@Url.Content("~/account/login-help")">Помощь со входом</a></section>
+</div>

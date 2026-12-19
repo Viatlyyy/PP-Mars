@@ -1,0 +1,34 @@
+@model LoginInput
+@{
+    ViewData["Title"] = "Вход в систему";
+    ViewData["CardClass"] = "auth-card--login";
+    var loginInvalid = ViewData.ModelState[nameof(Model.Login)]?.Errors.Count > 0;
+}
+<h1 id="page-title">Вход в систему</h1>
+
+@if (ViewData["PasswordChanged"] is true)
+{
+    <p class="form-message form-message--success" role="status">Пароль изменён. Войдите с новым паролем.</p>
+}
+
+<form asp-controller="Account" asp-action="Login" method="post" class="auth-form" data-lock-submit>
+    <input asp-for="ReturnUrl" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="form-message form-message--error" role="alert"></div>
+
+    <div class="form-field">
+        <label asp-for="Login"></label>
+        <input asp-for="Login" class="form-input" type="text" autocomplete="username" autocapitalize="none"
+               spellcheck="false" placeholder="Введите логин" required
+               aria-describedby="Login-error" aria-invalid="@(loginInvalid ? "true" : null)" />
+        <span asp-validation-for="Login" id="Login-error" class="field-message"></span>
+    </div>
+    <partial name="_PasswordField" model='(nameof(Model.Password), "Пароль", "Введите пароль", "current-password", (string?)null)' />
+
+    <button type="submit" class="button button--primary form-submit" data-submit-button data-busy-label="Вход…">
+        <span data-submit-label>Войти</span>
+    </button>
+    <span class="visually-hidden" role="status" data-submit-status></span>
+</form>
+<p class="auth-links">
+    <a asp-controller="Account" asp-action="LoginHelp">Помощь со входом</a>
+</p>
