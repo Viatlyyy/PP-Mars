@@ -150,6 +150,10 @@ public sealed class AccountController(AccountService accounts, CurrentAccount cu
             var args = QueryHelpers.ParseQuery(target.Contains('?') ? target[(target.IndexOf('?') + 1)..] : "");
             if (TryMaintenanceLoginReturn(target) is { } maintenance)
                 return maintenance;
+            if (Mars.Web.Reports.ReportsNavigation.Return(HttpContext, target) is { } report)
+                return report;
+            if (target == Url.Content("~/reports"))
+                return target;
             if (args.ContainsKey("returnUrl") || args.Keys.Any(key => key.Contains('\\') || key.Any(char.IsControl)) ||
                 args.Values.Any(values => values.Any(value => value is not null &&
                     (value.Contains('\\') || value.Any(char.IsControl))))) return home;

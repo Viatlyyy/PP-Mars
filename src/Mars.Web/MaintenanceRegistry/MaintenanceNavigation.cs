@@ -47,6 +47,7 @@ public static class MaintenanceNavigation
             (context.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()), out var filter))
             return value!.Contains('?') ? Index(context, filter) : Base(context);
         return EquipmentReturn(context, value) ??
+            Mars.Web.Reports.ReportsNavigation.Return(context, value) ??
             Mars.Web.Dashboard.DashboardNavigation.Overview(value, context.Request.PathBase) ?? Base(context);
     }
 

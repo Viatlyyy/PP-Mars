@@ -1,0 +1,113 @@
+@using System.Globalization
+@using Mars.Web.Reports
+@using Microsoft.AspNetCore.WebUtilities
+@model ReportPage
+@{
+    var snapshot = Model.Snapshot!;
+    var repairs = snapshot.Filter.Kind == ReportKind.Repairs;
+    var print = ViewData["PrintReport"] is true;
+    var pageSize = Model.EquipmentSize;
+    var page = Model.EquipmentPage;
+    var nameOrder = Model.EquipmentOrder == ReportEquipmentOrder.Name;
+    var groups = print ? snapshot.Equipment : snapshot.OrderedEquipment(Model.EquipmentOrder).Skip((page - 1) * pageSize).Take(pageSize);
+    var url = Url.Content("~/reports/") + Model.Token;
+    var last = ReportSelection.LastPage(snapshot.Equipment.Length, pageSize);
+    string PageLink(int number, int size, bool? byName = null)
+    {
+        var query = new Dictionary<string, string?> {
+            ["eqPage"] = number.ToString(CultureInfo.InvariantCulture), ["eqSize"] = size.ToString(CultureInfo.InvariantCulture)
+        };
+        if (byName ?? nameOrder) query["eqSort"] = "name";
+        return QueryHelpers.AddQueryString(url, query);
+    }
+    string Drill(long equipment, string metric) => QueryHelpers.AddQueryString(url + "/details",
+        new Dictionary<string, string?> { ["metric"] = metric, ["equipmentId"] = equipment.ToString(CultureInfo.InvariantCulture) });
+    var headings = repairs
+        ? new[] { "Заявок", "Выполнено", "Открыто", "Отменено", "Просрочено" }
+        : new[] { "Действительные", "Выполнено", "Запланировано", "Выполняется", "Отменено", "Просрочено", "Ошибочные" };
+    (string Metric, int Value)[] Cells(ReportCounts c) => repairs
+        ? [("all", c.Total), ("done", c.Done), ("open", c.Open), ("cancelled", c.Cancelled), ("overdue", c.Overdue)]
+        : [("all", c.Total), ("done", c.Done), ("scheduled", c.Scheduled), ("in-progress", c.InProgress),
+            ("cancelled", c.Cancelled), ("overdue", c.Overdue), ("voided", c.Voided)];
+}
+<section class="report-surface report-equipment" aria-labelledby="report-equipment-title" data-report-page-part>
+    <h2 id="report-equipment-title" tabindex="-1" data-report-equipment-focus>Сводка по оборудованию</h2>
+    @if (snapshot.Equipment.Length == 0)
+    {
+        <p class="report-note">За выбранный период записей по оборудованию нет.</p>
+    }
+    else
+    {
+        <p class="report-note">Записи сгруппированы по идентификатору оборудования. Обозначение взято из последней видимой записи группы.</p>
+        <div class="report-table-scroll" tabindex="0" role="region" aria-label="Таблица оборудования">
+            <table class="report-table report-numeric">
+                <thead><tr>
+                    <th scope="col" aria-sort="@(!print && nameOrder ? "ascending" : null)">
+                        @if (print) { <text>Оборудование</text> }
+                        else { <a href="@PageLink(1, pageSize, true)" class="report-sort" data-report-turn>Оборудование</a> }
+                    </th>
+                    <th scope="col" aria-sort="@(!print && !nameOrder ? "descending" : null)">
+                        @if (print) { @headings[0] }
+                        else { <a href="@PageLink(1, pageSize, false)" class="report-sort" data-report-turn>@headings[0]</a> }
+                    </th>
+                    @foreach (var item in headings.Skip(1))
+                    {
+                        <th scope="col">@item</th>
+                    }
+                </tr></thead>
+                <tbody>
+                    @foreach (var group in groups)
+                    {
+                        var cells = Cells(group.Counts);
+                        <tr>
+                            <th scope="row">@(group.Inventory is { Length: > 0 } inventory ? inventory + " · " : "")@group.Label</th>
+                            @for (var index = 0; index < cells.Length; index++)
+                            {
+                                var (metric, count) = cells[index];
+                                <td>
+                                    @if (count > 0 && !print)
+                                    {
+                                        <a href="@Drill(group.EquipmentId, metric)" aria-label="@group.Label, @headings[index]: @count">@count</a>
+                                    }
+                                    else
+                                    {
+                                        @count
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+                <tfoot><tr><th scope="row">Итого по выборке</th>
+                    @foreach (var (_, count) in Cells(snapshot.Counts))
+                    {
+                        <td>@count</td>
+                    }
+                </tr></tfoot>
+            </table>
+        </div>
+        @if (!print && snapshot.Equipment.Length > 10)
+        {
+            <nav class="report-pagination" aria-label="Страницы сводки">
+                <div>
+                    @if (page > 1)
+                    {
+                        <a href="@PageLink(page - 1, pageSize)" rel="prev" data-report-turn>Предыдущая</a>
+                    }
+                    <span>Страница @(page) из @last</span>
+                    @if (page < last)
+                    {
+                        <a href="@PageLink(page + 1, pageSize)" rel="next" data-report-turn>Следующая</a>
+                    }
+                </div>
+                <div>Оборудования на странице
+                    @foreach (var size in new[] { 10, 25, 50 })
+                    {
+                        <a href="@PageLink(1, size)" aria-label="@size единиц оборудования на странице"
+                           aria-current="@(size == pageSize ? "true" : null)" data-report-turn>@size</a>
+                    }
+                </div>
+            </nav>
+        }
+    }
+</section>

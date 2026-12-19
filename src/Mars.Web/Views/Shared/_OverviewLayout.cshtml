@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Mars.Web.Reports
 @inject Mars.Web.Auth.CurrentAccount CurrentAccount
 @inject IConfiguration Configuration
 @{
@@ -15,6 +16,9 @@
     var isRequestsIndex = isRequests && (!requestsSubpath.HasValue || requestsSubpath == "/");
     var isMaintenance = Context.Request.Path.StartsWithSegments("/maintenance", out var maintenanceSubpath);
     var isMaintenanceIndex = isMaintenance && (!maintenanceSubpath.HasValue || maintenanceSubpath == "/");
+    var isReports = Context.Request.Path.StartsWithSegments("/reports", out var reportsSubpath);
+    var isReportsIndex = isReports && (!reportsSubpath.HasValue || reportsSubpath == "/");
+    var canReport = account is { MustChangePassword: false } && ReportFilter.CanRead(account);
     var title = ViewData["Title"] as string;
     var icons = Url.Content("~/img/icons.svg");
     var initials = account is null ? "" : string.Concat(account.FullName
@@ -68,6 +72,13 @@
                             Обслуживание
                         </a>
                     }
+                    @if (canReport)
+                    {
+                        <a class="sidebar-link" href="@Url.Content("~/reports")" aria-current="@(isReportsIndex ? "page" : isReports ? "location" : null)">
+                            <svg class="icon" aria-hidden="true" focusable="false"><use href="@(icons)#chart-bars"></use></svg>
+                            Отчёты
+                        </a>
+                    }
                     @if (account?.IsGlobal == true)
                     {
                         <a class="sidebar-link" href="@Url.Content("~/users")" aria-current="@(isUsersIndex ? "page" : isUsers ? "location" : null)">
@@ -115,6 +126,11 @@
                     @if (isMaintenance)
                     {
                         <a href="@Url.Content("~/maintenance")">Обслуживание</a>
+                        <svg class="icon breadcrumb-chevron" aria-hidden="true" focusable="false"><use href="@(icons)#chevron-right"></use></svg>
+                    }
+                    @if (isReports && !isReportsIndex && !(ViewData["ReportHideCrumb"] is true))
+                    {
+                        <a href="@Url.Content("~/reports")">Отчёты</a>
                         <svg class="icon breadcrumb-chevron" aria-hidden="true" focusable="false"><use href="@(icons)#chevron-right"></use></svg>
                     }
                     <span>@(ViewData["Breadcrumb"] as string ?? title)</span>
