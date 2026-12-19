@@ -152,7 +152,7 @@ public sealed class AccountController(AccountService accounts, CurrentAccount cu
                 return maintenance;
             if (Mars.Web.Reports.ReportsNavigation.Return(HttpContext, target) is { } report)
                 return report;
-            if (target == Url.Content("~/reports"))
+            if (target == Url.Content("~/reports") || target == Url.Content("~/notifications"))
                 return target;
             if (args.ContainsKey("returnUrl") || args.Keys.Any(key => key.Contains('\\') || key.Any(char.IsControl)) ||
                 args.Values.Any(values => values.Any(value => value is not null &&
