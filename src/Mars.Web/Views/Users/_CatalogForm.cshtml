@@ -1,0 +1,59 @@
+@model AdminPage
+@using Microsoft.AspNetCore.Mvc.ModelBinding
+@{
+    var entry = Model.Entry ?? new CatalogEditInput();
+    var creating = Model.Panel == "new";
+    var isSite = Model.Kind == "sites";
+    var codeLength = isSite ? 40 : 60;
+    var isSystem = Model.EntryIsSystem;
+    var cancelUrl = Model.Url() + (creating || Model.TargetId is null ? "#add-record" : $"#admin-record-{Model.TargetId}");
+    var icons = Url.Content("~/img/icons.svg");
+    string? Invalid(string field) => ViewData.ModelState.GetFieldValidationState(field) == ModelValidationState.Invalid ? "true" : null;
+}
+<form class="admin-form" action="@Model.Post(creating ? "create" : "edit", Model.TargetId)" method="post" data-admin-edit>
+    @Html.AntiForgeryToken()
+    @if (!creating)
+    {
+        <input type="hidden" name="Version" value="@entry.Version" />
+    }
+    <div class="admin-form-body">
+        @if (isSystem)
+        {
+            <div class="admin-info">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#info"></use></svg>
+                <p>Системная категория всегда остаётся активной. Её код закреплён.</p>
+            </div>
+        }
+        <p class="field-hint admin-required-note">Поля со звёздочкой обязательны.</p>
+        <div class="form-field">
+            <label for="admin-code">Код <span class="admin-required" aria-hidden="true">*</span></label>
+            <input class="form-input" id="admin-code" name="Code" value="@entry.Code" required maxlength="@codeLength" readonly="@(!creating && !isSite)" spellcheck="false"
+                   aria-describedby="admin-code-error" aria-invalid="@Invalid("Code")" />
+            @Html.ValidationMessage("Code", "", new { @class = "field-message", id = "admin-code-error" })
+        </div>
+        <div class="form-field">
+            <label for="admin-name">Название <span class="admin-required" aria-hidden="true">*</span></label>
+            <input class="form-input" id="admin-name" name="Name" value="@entry.Name" required maxlength="200"
+                   aria-describedby="admin-name-error" aria-invalid="@Invalid("Name")" />
+            @Html.ValidationMessage("Name", "", new { @class = "field-message", id = "admin-name-error" })
+        </div>
+        <div class="form-field">
+            <label class="admin-check"><input type="checkbox" name="IsActive" value="true" checked="@entry.IsActive" disabled="@isSystem" /> Активная запись</label>
+            <input type="hidden" name="IsActive" value="@(isSystem ? "true" : "false")" />
+            @Html.ValidationMessage("IsActive", "", new { @class = "field-message" })
+        </div>
+        @if (!creating && !isSystem && Model.OriginalIsActive)
+        {
+            <div class="form-field admin-confirm" data-admin-confirm>
+                <label class="admin-check"><input type="checkbox" name="Confirmed" value="true" checked="@entry.Confirmed" /> Подтверждаю деактивацию</label>
+                <p class="field-hint">После деактивации запись нельзя выбрать для новых назначений. История сохранится.</p>
+                @Html.ValidationMessage("Confirmed", "", new { @class = "field-message" })
+            </div>
+        }
+    </div>
+    <div class="admin-form-actions">
+        <button type="submit" class="button button--primary" data-admin-submit data-busy-label="Сохранение…">Сохранить</button>
+        <a class="button button--outline" href="@cancelUrl" data-admin-close>Отмена</a>
+        <span class="visually-hidden" role="status" data-admin-submit-status></span>
+    </div>
+</form>

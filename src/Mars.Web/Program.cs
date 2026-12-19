@@ -24,6 +24,8 @@ builder.Services.AddScoped<AccountSessions>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<MarsCookieEvents>();
 builder.Services.AddScoped<AdministratorBootstrap>();
+builder.Services.AddScoped<AdminQueries>();
+builder.Services.AddScoped<AdminCommands>();
 builder.Services.AddSingleton<DummyPasswordCheck>();
 builder.Services.AddSingleton<LoginRateLimiter>();
 builder.Services.AddMarsData(builder.Configuration);

@@ -7,6 +7,8 @@
     var action = ViewContext.RouteData.Values["action"] as string;
     var isOverview = controller == "Home" && action == "Index";
     var isHelp = controller == "Home" && action == "Help" || controller == "Account" && action == "LoginHelp";
+    var isUsers = Context.Request.Path.StartsWithSegments("/users", out var usersSubpath);
+    var isUsersIndex = isUsers && (!usersSubpath.HasValue || usersSubpath == "/");
     var title = ViewData["Title"] as string;
     var icons = Url.Content("~/img/icons.svg");
     var initials = account is null ? "" : string.Concat(account.FullName
@@ -44,6 +46,13 @@
                     @if (account is not null)
                     {
                     }
+                    @if (account?.IsGlobal == true)
+                    {
+                        <a class="sidebar-link" href="@Url.Content("~/users")" aria-current="@(isUsersIndex ? "page" : isUsers ? "location" : null)">
+                            <svg class="icon" aria-hidden="true" focusable="false"><use href="@(icons)#users"></use></svg>
+                            Пользователи
+                        </a>
+                    }
                     <a class="sidebar-link sidebar-help" href="@(account is { MustChangePassword: false } ? Url.Content("~/help") : Url.Content("~/account/login-help"))" aria-current="@(isHelp ? "page" : null)">
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="@(icons)#circle-help"></use></svg>
                         Помощь
@@ -66,6 +75,11 @@
                         </a>
                     }
                     <svg class="icon breadcrumb-chevron" aria-hidden="true" focusable="false"><use href="@(icons)#chevron-right"></use></svg>
+                    @if (isUsers && !isUsersIndex)
+                    {
+                        <a href="@Url.Content("~/users")">Пользователи</a>
+                        <svg class="icon breadcrumb-chevron" aria-hidden="true" focusable="false"><use href="@(icons)#chevron-right"></use></svg>
+                    }
                     <span>@(ViewData["Breadcrumb"] as string ?? title)</span>
                 </nav>
                 @if (account is not null)

@@ -1,0 +1,58 @@
+@model AdminPage
+@{
+    Layout = "_OverviewLayout";
+    ViewData["Title"] = Model.Title;
+    var usersPath = Url.Content("~/users");
+    var createLabel = Model.Kind switch
+    {
+        "sites" => "Добавить участок",
+        "fault-categories" => "Добавить категорию",
+        _ => "Добавить пользователя"
+    };
+    var icons = Url.Content("~/img/icons.svg");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
+}
+
+<div class="admin-page @(Model.Panel is null ? "" : "admin-page--panel")" data-admin-page>
+    <div class="admin-list">
+        <div class="admin-heading">
+            <h1 id="page-title">@Model.Title</h1>
+            <a class="button button--primary admin-add" id="add-record" href="@Model.Url("new")">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>
+                @createLabel
+            </a>
+        </div>
+
+        <nav class="admin-tabs" aria-label="Подразделы администрирования">
+            <a href="@usersPath" aria-current="@(Model.IsUsers ? "page" : null)">Пользователи</a>
+            <a href="@(usersPath)/sites" aria-current="@(Model.Kind == "sites" ? "page" : null)">Участки</a>
+            <a href="@(usersPath)/fault-categories" aria-current="@(Model.Kind == "fault-categories" ? "page" : null)">Категории неисправностей</a>
+        </nav>
+
+        @if (Model.Feedback is not null && Model.Panel is null)
+        {
+            <p class="form-message form-message--success admin-feedback" role="status">@Model.Feedback</p>
+        }
+        <partial name="_Filters" model="Model" />
+        <div class="form-message form-message--error admin-retry" data-admin-load-error hidden>
+            <p role="alert">Список не удалось обновить. Проверьте подключение и повторите попытку.</p>
+            <button type="button" class="button button--outline" data-admin-retry>Повторить</button>
+        </div>
+        <div class="admin-results-wrap">
+            <p class="admin-loading" role="status" data-admin-status></p>
+            <section class="admin-card" aria-label="Результаты поиска" data-admin-results>
+                <partial name="_Results" model="Model" />
+            </section>
+        </div>
+    </div>
+    @if (Model.Panel is not null)
+    {
+        <partial name="_Panel" model="Model" />
+    }
+</div>
