@@ -289,6 +289,7 @@ public sealed partial class RequestsController(RepairQueries queries, RepairComm
         var path = value.Split('?', 2)[0];
         if (DashboardNavigation.Overview(value, Request.PathBase) is { } overview) return overview;
         if (MaintenanceNavigation.TaskReturn(HttpContext, value) is { } maintenance) return maintenance;
+        if (Mars.Web.Reports.ReportsNavigation.Return(HttpContext, value) is { } report) return report;
         if (string.Equals(path, root, StringComparison.Ordinal))
         {
             var args = QueryHelpers.ParseQuery(value.Contains('?') ? value[(value.IndexOf('?') + 1)..] : "");

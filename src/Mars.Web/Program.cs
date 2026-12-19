@@ -9,6 +9,7 @@ using Mars.Web.MaintenanceRegistry;
 using Mars.Web.EquipmentRegistry;
 using Mars.Web.Files;
 using Mars.Web.RepairRegistry;
+using Mars.Web.Reports;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -39,6 +40,14 @@ builder.Services.AddScoped<EquipmentProof>();
 builder.Services.AddScoped<EquipmentDocuments>();
 builder.Services.AddScoped<RepairQueries>();
 builder.Services.AddScoped<DashboardQueries>();
+builder.Services.AddScoped<ReportQueries>();
+builder.Services.AddOptions<ReportStorageOptions>().BindConfiguration("Reports:Storage")
+    .Validate(options => options.SnapshotMiB is >= 1 and <= 128 && options.TotalMiB >= options.SnapshotMiB &&
+        options.TotalMiB <= 512 && options.PerAccount is >= 1 and <= 12 && options.ParallelGenerations is >= 1 and <= 8,
+        "Report storage limits are invalid.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<ReportSnapshotStore>();
+builder.Services.AddHostedService<ReportSnapshotCleanupService>();
 builder.Services.AddSingleton<BackupStatusReader>();
 builder.Services.AddScoped<RepairCommands>();
 builder.Services.AddScoped<RepairWorkflowQueries>();
