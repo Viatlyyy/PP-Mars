@@ -1,0 +1,207 @@
+@using Mars.Library.Model
+@using Mars.Application.EquipmentRegistry
+@using Mars.Application.MaintenanceRegistry
+@using Microsoft.AspNetCore.WebUtilities
+@model MaintenancePage
+@{
+    var card = Model.Card!;
+    var task = card.Task;
+    var row = card.Row;
+    var baseUrl = MaintenanceNavigation.Base(Context);
+    var detail = MaintenanceNavigation.Detail(Context, task.Id, card.ReturnUrl);
+    var edit = QueryHelpers.AddQueryString(baseUrl + "/" + task.Id + "/edit", "returnUrl", card.ReturnUrl);
+    var icons = Url.Content("~/img/icons.svg");
+    var close = card.Expanded ? card.ReturnUrl : MaintenanceNavigation.Index(Context, Model.Filter with { Day = null });
+    var active = task.VoidedAt is null && task.Status is MaintenanceStatus.Scheduled or MaintenanceStatus.InProgress;
+    var endDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(task.PlannedEndAt, EquipmentText.Moscow));
+    var endNextDay = endDay != row.Day;
+    var taskReturn = QueryHelpers.AddQueryString(detail, new Dictionary<string, string?>
+    {
+        ["historyPage"] = card.HistoryPage > 1 ? card.HistoryPage.ToString() : null,
+        ["beforeComment"] = card.BeforeComment?.ToString(),
+        ["afterComment"] = card.AfterComment?.ToString(),
+        ["filePage"] = card.Discussion?.FilePage is > 1 ? card.Discussion.FilePage.ToString() : null
+    });
+    var passport = QueryHelpers.AddQueryString(Url.Content($"~/equipment/{task.EquipmentId}"),
+        "maintenanceBack", taskReturn);
+}
+<aside class="maintenance-surface maintenance-summary @(card.Expanded ? "maintenance-summary--expanded" : null)"
+       aria-labelledby="maintenance-day-title" data-maint-panel>
+    <div class="maintenance-summary-heading">
+        <h2 id="maintenance-day-title" tabindex="-1" data-maint-focus>
+            @(card.Expanded ? $"ТО №{task.Id}" : row.Day.ToString("d MMMM", MaintenanceFilter.Russian))
+        </h2>
+        <a aria-label="@(card.Expanded ? "Вернуться к плану обслуживания" : "Закрыть карточку")" href="@close"
+           class="button button--outline maintenance-close" data-maint-nav data-maint-close data-maint-key="task-@task.Id">
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#close"></use></svg>
+        </a>
+    </div>
+    @if (Model.OperationError is { } problem)
+    {
+        <div class="maintenance-notice maintenance-notice--error" role="alert" data-maint-focus tabindex="-1">@problem.Message</div>
+    }
+    <dl class="maintenance-facts">
+        <div>
+            <span class="maintenance-fact-icon" aria-hidden="true"><svg class="icon"><use href="@(icons)#equipment"></use></svg></span>
+            <dt>Оборудование</dt>
+            <dd>
+                @if (row.CanReadEquipment)
+                {
+                    <a href="@passport">@row.Equipment</a>
+                }
+                else
+                {
+                    @row.Equipment
+                }
+                @if (card.Expanded && row.Inventory is not null) { <small>@row.Inventory</small> }
+            </dd>
+        </div>
+        <div>
+            <span class="maintenance-fact-icon" aria-hidden="true"><svg class="icon"><use href="@(icons)#user"></use></svg></span>
+            <dt>Исполнитель</dt>
+            <dd>@(row.Assignee ?? "Не назначен")</dd>
+        </div>
+        <div>
+            <span class="maintenance-fact-icon" aria-hidden="true"><svg class="icon"><use href="@(icons)#calendar"></use></svg></span>
+            <dt>Статус</dt>
+            <dd>
+                <span class="maintenance-status maintenance-status--@row.Status.ToString().ToLowerInvariant()" data-maint-task-status>
+                    @MaintenanceText.Status(row.Status)
+                </span>
+                @if (row.Overdue(Model.AtUtc)) { <span class="maintenance-flag">Просрочено</span> }
+                @if (row.IsVoided) { <span class="maintenance-flag">Ошибочная запись</span> }
+            </dd>
+        </div>
+        @if (card.Expanded)
+        {
+            <div class="maintenance-fact-plain"><dt>Участок</dt><dd>@row.Site</dd></div>
+            <div class="maintenance-fact-plain"><dt>Плановое начало</dt><dd>@EquipmentText.Moment(row.StartAt), Москва</dd></div>
+            <div class="maintenance-fact-plain"><dt>Плановое окончание</dt><dd>@EquipmentText.Moment(row.EndAt), Москва @(endNextDay ? "(следующий день)" : null)</dd></div>
+            @if (task.StartedAt is not null)
+            {
+                <div class="maintenance-fact-plain"><dt>Фактическое начало</dt><dd>@EquipmentText.Moment(task.StartedAt)</dd></div>
+            }
+            @if (task.FinishedAt is not null)
+            {
+                <div class="maintenance-fact-plain"><dt>Фактическое окончание</dt><dd>@EquipmentText.Moment(task.FinishedAt)</dd></div>
+            }
+        }
+    </dl>
+    @if (card.Expanded && task.Notes is { Length: > 0 } notes)
+    {
+        <div class="maintenance-notes"><h3>Примечание</h3><p>@notes</p></div>
+    }
+    @if (card.Expanded && task.CompletionNotes is { Length: > 0 } completed)
+    {
+        <div class="maintenance-notes"><h3>Итог обслуживания</h3><p>@completed</p></div>
+    }
+    @if (card.Expanded && task.VoidedAt is not null)
+    {
+        <div class="maintenance-notice maintenance-notice--warning">
+            <strong>Ошибочная запись · @EquipmentText.Moment(task.VoidedAt)</strong>
+            <p>@task.VoidReason</p>
+        </div>
+    }
+    <section class="maintenance-checklist" aria-labelledby="maintenance-check-title">
+        <div class="maintenance-check-heading">
+            <h3 id="maintenance-check-title">Чек-лист работ</h3>
+            @if (task.Status != MaintenanceStatus.Scheduled && card.Checklist.Count > 0)
+            {
+                <div class="maintenance-progress" data-maint-progress>
+                    <progress value="@card.Marked" max="@card.Checklist.Count" aria-label="Отмеченные пункты"></progress>
+                    <span>@card.Marked из @card.Checklist.Count</span>
+                </div>
+            }
+        </div>
+        @if (card.ChecklistError is { } error)
+        {
+            <p class="maintenance-notice maintenance-notice--error" role="alert">@error</p>
+        }
+        else
+        {
+            <ol>
+                @foreach (var item in card.Checklist)
+                {
+                    <li class="maintenance-check-item" id="maintenance-item-@item.Position" data-check-position="@item.Position" data-check-outcome="@item.Outcome">
+                        <span class="maintenance-check-icon" aria-label="@(item.Outcome is { } persisted ? MaintenanceText.Outcome(persisted) : "Без отметки")" role="img">
+                            @if (item.Outcome is not null)
+                            {
+                                <svg class="icon" aria-hidden="true"><use href="@(icons)#@(item.Outcome == MaintenanceItemOutcome.Issue ? "warning" : "check")"></use></svg>
+                            }
+                        </span>
+                        <div class="maintenance-check-content">
+                            <strong>@item.Description</strong>
+                            @if (card.Expanded)
+                            {
+                                @if (item.Outcome is { } outcome)
+                                {
+                                    <p class="maintenance-marked">
+                                        @MaintenanceText.Outcome(outcome) · @(item.Marker ?? "Автор не зафиксирован") · @EquipmentText.Moment(item.MarkedAt)
+                                    </p>
+                                }
+                                @if (item.Explanation is { Length: > 0 } explanation) { <p class="maintenance-entry-text">@explanation</p> }
+                                @if (item.RepairId is { } repair)
+                                {
+                                    <a class="maintenance-inline" href="@QueryHelpers.AddQueryString(Url.Content($"~/requests/{repair}"),"returnUrl",taskReturn)">@item.RepairNumber</a>
+                                }
+                                else if (item.HasLink)
+                                {
+                                    <p class="maintenance-marked">Связанная заявка недоступна</p>
+                                }
+                                @if (item.SharedIssuePositions is { } positions)
+                                {
+                                    @if (item.SharedIssueExplanation is { } sharedExplanation)
+                                    {
+                                        <p class="maintenance-entry-text"><strong>Общая неисправность (пункты @string.Join(", ", positions))</strong> @sharedExplanation</p>
+                                    }
+                                    else if (task.Status == MaintenanceStatus.InProgress)
+                                    {
+                                        <p class="maintenance-notice">Подтвердите общую неисправность для пунктов @string.Join(", ", positions) перед завершением ТО.</p>
+                                    }
+                                }
+                                @if (card.CanWork && task.Status == MaintenanceStatus.InProgress && active)
+                                {
+                                    <partial name="_ItemActions" model="new MaintenanceItemView(card, item, Model.OperationError)" />
+                                }
+                            }
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+    @if (card.Expanded)
+    {
+        <partial name="_TaskActions" model="Model" />
+        @if (card.Related.Count != 0)
+        {
+            <section class="maintenance-section">
+                <h3>Связанные задания</h3>
+                <ul>
+                    @foreach (var related in card.Related)
+                    {
+                        <li><a href="@MaintenanceNavigation.Detail(Context, related.Id, card.ReturnUrl)" data-maint-nav>ТО №@related.Id · @related.Name</a></li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (card.Discussion is not null)
+        {
+            <partial name="_Discussion" model="Model" />
+        }
+    }
+    else
+    {
+        <div class="maintenance-summary-actions">
+            <a class="button button--primary" href="@detail" data-maint-nav data-maint-key="open-card">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#file"></use></svg>Открыть
+            </a>
+            @if (card.CanPlan && active && task.Status == MaintenanceStatus.Scheduled)
+            {
+                <a class="button button--outline" href="@edit">
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#calendar"></use></svg>Перенести
+                </a>
+            }
+        </div>
+    }
+</aside>

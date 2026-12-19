@@ -1,0 +1,57 @@
+@using Microsoft.AspNetCore.WebUtilities
+@model RepairSelection
+@{
+    var input = ViewData["CreateInput"] as RepairCreateInput;
+    var returnUrl = input?.ReturnUrl ?? ViewData["RequestsBack"] as string ?? Url.Content("~/requests");
+    var root = Url.Content("~/requests");
+    var all = new RepairQuery
+    {
+        EquipmentId = Model.Machine?.Id, Status = Mars.Application.EquipmentRegistry.EquipmentQueries.OpenRepairs
+    }.Url(root);
+}
+<div data-repair-warning class="request-warning" aria-live="polite">
+    <input type="hidden" name="DuplicateProof" value="@Model.DuplicateProof" />
+    @if (Model.Candidates.Count > 0)
+    {
+        <details class="request-disclosure request-existing" open="@Model.Similar">
+            <summary>@(Model.Similar ? "Возможный дубль заявки" : "Открытые заявки на оборудование")</summary>
+            <div class="request-existing-content">
+                @if (Model.Similar)
+                {
+                    <p>Для этого оборудования уже есть незавершённая заявка с такой темой. Откройте её или подтвердите, что обнаружена другая неисправность.</p>
+                }
+                <ul tabindex="0" aria-label="Незавершённые заявки">
+                    @foreach (var candidate in Model.Candidates)
+                    {
+                        <li>
+                            <a class="request-number" href="@QueryHelpers.AddQueryString($"{root}/{candidate.Id}", "returnUrl", returnUrl)">@candidate.Number</a>
+                            <span>@candidate.Subject</span>
+                            <small>@EquipmentText.Repair(candidate.Status)@(candidate.Similar ? " · похожая тема" : "")</small>
+                        </li>
+                    }
+                </ul>
+                <a href="@all">Все доступные незавершённые заявки этого оборудования</a>
+                @if (Model.Similar)
+                {
+                    <div class="request-distinct">
+                        <label class="request-checkbox">
+                            <input type="checkbox" name="DistinctFault" value="true" checked="@(input?.DistinctFault == true)" /> Это другая неисправность
+                        </label>
+                        <label>Пояснение
+                            <input name="DistinctReason" class="form-input" value="@input?.DistinctReason" />
+                        </label>
+                        <label>Связанная заявка
+                            <select class="form-input" name="RelatedRequestId">
+                                <option value="">Без связи</option>
+                                @foreach (var candidate in Model.Candidates)
+                                {
+                                    <option value="@candidate.Id" selected="@(input?.RelatedRequestId == candidate.Id)">@candidate.Number · @candidate.Subject</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                }
+            </div>
+        </details>
+    }
+</div>

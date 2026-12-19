@@ -1,0 +1,35 @@
+@using Mars.Application.Reports
+@using Microsoft.AspNetCore.WebUtilities
+@model ReportPage
+@{
+    var snapshot = Model.Snapshot!;
+    var parent = Url.Content("~/reports/") + Model.Token + "/details";
+    var categories = snapshot.Categories.Where(group => group.Repeated > 0)
+        .OrderByDescending(group => group.Repeated).ThenBy(group => group.Code, StringComparer.Ordinal).Take(7).ToArray();
+    string Drill(string? code) => QueryHelpers.AddQueryString(parent,
+        new Dictionary<string, string?> { ["metric"] = "repeated", ["category"] = code });
+}
+<section class="report-surface report-repeat" aria-labelledby="report-repeat-title">
+    <h2 id="report-repeat-title">Повторные неисправности</h2>
+    <p class="report-note">Заявки по подтверждённым категориям. Предшествующий ремонт ищется в доступной области за 30 суток.</p>
+    @if (categories.Length == 0)
+    {
+        <p>Повторные неисправности в выборке отсутствуют.</p>
+    }
+    else
+    {
+        <ul class="report-rank">
+            @foreach (var category in categories)
+            {
+                <li>
+                    <a href="@Drill(category.Code)" aria-label="@category.Label: @category.Repeated">
+                        <span>@category.Label</span>
+                        <progress value="@category.Repeated" max="@categories[0].Repeated" aria-hidden="true"></progress>
+                        <strong>@category.Repeated</strong>
+                    </a>
+                </li>
+            }
+        </ul>
+        <a class="report-repeat-all" href="@Drill(null)">Все повторные неисправности (@snapshot.Counts.Repeated)</a>
+    }
+</section>

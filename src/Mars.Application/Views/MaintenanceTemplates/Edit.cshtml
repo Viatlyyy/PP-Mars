@@ -1,0 +1,138 @@
+@using Mars.Application.MaintenanceRegistry
+@using Microsoft.AspNetCore.WebUtilities
+@model MaintenanceTemplateEditPage
+@{
+    Layout = "_OverviewLayout";
+    var heading = Model.Id is null ? "Новый шаблон работ" : Model.IsActive ? "Изменить шаблон работ" : "Архивный шаблон";
+    ViewData["Title"] = heading;
+    var templates = MaintenanceNavigation.Base(Context) + "/templates";
+    var path = Model.Id is { } templateId ? templates + $"/{templateId}/edit" : templates + "/create";
+    var action = QueryHelpers.AddQueryString(path, "returnUrl", Model.ReturnUrl);
+    var list = QueryHelpers.AddQueryString(templates, new Dictionary<string, string?>
+        { ["returnUrl"] = Model.ReturnUrl, ["archived"] = Model.IsActive ? null : "true" });
+    var archive = Model.Id is { } id ? templates + $"/{id}/archive" : "";
+    var archiveAction = QueryHelpers.AddQueryString(archive, "returnUrl", Model.ReturnUrl);
+    var draft = Model.Input;
+    string Receipt(string operation) => QueryHelpers.AddQueryString(operation + "/status", new Dictionary<string, string?>
+        { ["commandId"] = draft.CommandId.ToString(), ["returnUrl"] = Model.ReturnUrl });
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/maintenance-planning.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/js/maintenance.js" asp-append-version="true" defer></script>
+}
+<div class="maintenance" data-maintenance-page>
+    <header class="maintenance-heading">
+        <h1 id="page-title" tabindex="-1">@heading</h1>
+        <a class="button button--outline" href="@list">К шаблонам</a>
+    </header>
+    <section class="maintenance-surface maintenance-planning-surface" aria-labelledby="page-title">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(false, "Проверьте форму", new
+            {
+                @class = "maintenance-notice maintenance-notice--error", role = "alert", tabindex = "-1", data_maint_focus = ""
+            })
+        }
+        @if (!Model.IsActive)
+        {
+            <h2>@draft.Name</h2>
+            <p>@Model.Sites.FirstOrDefault(site => site.Id == draft.SiteId)?.Name</p>
+            @if (draft.EquipmentType is { Length: > 0 } type)
+            {
+                <p>Тип оборудования: @type</p>
+            }
+            <p>Архивный шаблон сохранён для истории. Его пункты недоступны для новых заданий.</p>
+            <ol>
+                @foreach (var item in draft.Items.Where(item => !string.IsNullOrWhiteSpace(item)))
+                {
+                    <li>@item</li>
+                }
+            </ol>
+        }
+        else
+        {
+            <form class="maintenance-form" action="@action" method="post" data-maint-command data-maint-dirty data-maint-status="@Receipt(path)">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="CommandId" value="@draft.CommandId" />
+                <input type="hidden" name="VersionProof" value="@draft.VersionProof" />
+                @if (Model.Id is not null)
+                {
+                    <input type="hidden" name="SiteId" value="@draft.SiteId" />
+                    <p class="maintenance-form-reference">
+                        <strong>Участок</strong><span>@Model.Sites.FirstOrDefault(site => site.Id == draft.SiteId)?.Name</span>
+                    </p>
+                }
+                else
+                {
+                    <label class="maintenance-form-group" for="edit-template-site">
+                        <span>Участок</span>
+                        <select id="edit-template-site" name="SiteId" required>
+                            <option value="">Выберите участок</option>
+                            @foreach (var site in Model.Sites)
+                            {
+                                <option value="@site.Id" selected="@(site.Id == draft.SiteId)">@site.Name</option>
+                            }
+                        </select>
+                    </label>
+                }
+                <label class="maintenance-form-group" for="edit-template-name">
+                    <span>Название шаблона</span>
+                    <input id="edit-template-name" type="text" name="Name" value="@draft.Name" required />
+                </label>
+                <label class="maintenance-form-group" for="edit-template-type">
+                    <span>Тип оборудования</span>
+                    <input id="edit-template-type" type="text" name="EquipmentType" value="@draft.EquipmentType" />
+                    <small>Необязательное описание до 100 символов.</small>
+                </label>
+                <fieldset class="maintenance-plan-fields">
+                    <legend>Чек-лист работ</legend>
+                    <partial name="_MaintenanceEditItems" model="draft.Items" />
+                    <label class="maintenance-check-label">
+                        <input type="checkbox" name="ConfirmDuplicateItems" value="true" checked="@draft.ConfirmDuplicateItems" />
+                        <span>Подтверждаю намеренные повторы пунктов</span>
+                    </label>
+                </fieldset>
+                @if (Model.Id is not null)
+                {
+                    <p class="maintenance-muted">Изменения применяются к будущим копиям. В сохранённых заданиях пункты остаются прежними.</p>
+                }
+                <div class="maintenance-form-actions">
+                    <button class="button button--primary" type="submit" name="intent" value="save" data-submit-label>Сохранить шаблон</button>
+                    <a class="button button--outline" href="@list">Отмена</a>
+                </div>
+                <div class="maintenance-command-feedback" role="status" data-maint-command-result hidden>
+                    <a href="@Receipt(path)">Проверить результат</a>
+                </div>
+            </form>
+            @if (Model.Id is not null)
+            {
+                <details class="maintenance-disclosure maintenance-archive" open="@(ViewData.ModelState.ContainsKey("ArchiveReason") || draft.ArchiveReason is not null)">
+                    <summary>Архивировать шаблон</summary>
+                    <form class="maintenance-form" action="@archiveAction" method="post" data-maint-command data-maint-dirty data-maint-status="@Receipt(archive)">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="CommandId" value="@draft.CommandId" />
+                        <input type="hidden" name="SiteId" value="@draft.SiteId" />
+                        <input type="hidden" name="VersionProof" value="@draft.VersionProof" />
+                        <p>Шаблон исчезнет из выбора для новых заданий. Архивирование окончательное.</p>
+                        <label class="maintenance-form-group" for="template-archive-reason">
+                            <span>Причина архивирования</span>
+                            <textarea id="template-archive-reason" name="ArchiveReason" rows="2">@draft.ArchiveReason</textarea>
+                        </label>
+                        <button class="button button--outline" type="submit" data-submit-label>Подтвердить архивирование</button>
+                        <div class="maintenance-command-feedback" role="status" data-maint-command-result hidden>
+                            <a href="@Receipt(archive)">Проверить результат</a>
+                        </div>
+                    </form>
+                </details>
+            }
+        }
+    </section>
+    <div class="maintenance-network" role="status" aria-live="polite" data-maint-network hidden>
+        <span class="maintenance-spinner" data-maint-spinner aria-hidden="true"></span>
+        <span data-maint-message></span>
+        <button class="button button--outline" type="button" data-maint-retry hidden>Повторить</button>
+    </div>
+</div>

@@ -1,0 +1,14 @@
+@using Mars.Application.MaintenanceRegistry
+@model FilterPicker
+@{
+    Layout = "_OverviewLayout";
+    ViewData["Title"] = Model.Title;
+    ViewData["Breadcrumb"] = Model.Title;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/filter-picker.css" asp-append-version="true" />
+}
+<partial name="_FilterPicker" model="Model" />
+@section Scripts {
+    <script src="~/js/filter-picker.js" asp-append-version="true" defer></script>
+}

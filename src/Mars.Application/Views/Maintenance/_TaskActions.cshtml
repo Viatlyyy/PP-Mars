@@ -1,0 +1,74 @@
+@using Mars.Library.Model
+@using Mars.Application.MaintenanceRegistry
+@using Microsoft.AspNetCore.WebUtilities
+@model MaintenancePage
+@{
+    var card = Model.Card!;
+    var task = card.Task;
+    var baseUrl = MaintenanceNavigation.Base(Context) + "/" + task.Id;
+    var active = task.VoidedAt is null && task.Status is MaintenanceStatus.Scheduled or MaintenanceStatus.InProgress;
+    var actions = new List<(string Key, string Title, string Submit, string Description)>();
+    if (active && card.CanStart) actions.Add(("start", "Начать ТО", "Начать выполнение", "Фактическое начало будет зафиксировано после подтверждения."));
+    if (active && card.CanWork && task.Status == MaintenanceStatus.InProgress)
+        actions.Add(("complete", "Завершить ТО", "Подтвердить завершение", "Отметьте все пункты и свяжите каждую обнаруженную проблему с ремонтной заявкой."));
+    if (active && card.CanPlan)
+        actions.Add(("cancel", "Отменить ТО", "Подтвердить отмену", "Сохранённые отметки, связи и файлы останутся в истории."));
+    if (card.CanVoid && task.VoidedAt is null)
+        actions.Add(("void", "Пометить запись ошибочной", "Подтвердить ошибочность", "Запись сохранится в истории вместе с результатом и причиной."));
+    string Path(string action) => QueryHelpers.AddQueryString(baseUrl + "/" + action, "returnUrl", card.ReturnUrl);
+}
+@if (actions.Count > 0 || card.CanPlan || active && card.CanWork && task.Status == MaintenanceStatus.Scheduled)
+{
+    <section class="maintenance-section maintenance-actions" aria-label="Действия с заданием">
+        @if (active && card.CanPlan)
+        {
+            <a class="button button--outline" href="@Path("edit")">
+                @(task.Status == MaintenanceStatus.Scheduled ? "Изменить план" : "Изменить окончание или исполнителя")
+            </a>
+        }
+        else if (card.CanPlan && card.Row.CanReadEquipment)
+        {
+            <a class="button button--outline" href="@Path("follow-up")">
+                @(task.VoidedAt != null ? "Создать корректирующее ТО" : "Создать последующее ТО")
+            </a>
+        }
+        @if (active && card.CanWork && task.Status == MaintenanceStatus.Scheduled && !card.CanStart)
+        {
+            <p class="maintenance-empty">
+                @(task.AssigneeId is null ? "Для начала работ назначьте исполнителя." : "Начать работу можно за 24 часа до планового начала.")
+            </p>
+        }
+        @foreach (var action in actions)
+        {
+            var error = Model.OperationError?.Operation == action.Key ? Model.OperationError : null;
+            var withActing = action.Key is "start" or "complete";
+            <details class="maintenance-disclosure maintenance-confirm" open="@(error is not null)" data-maint-action="@action.Key">
+                <summary>@action.Title</summary>
+                <form method="post" action="@Path(action.Key)" enctype="multipart/form-data" data-maint-command data-maint-dirty>
+                    <partial name="_ActionFields" model="new MaintenanceActionView(card, error, withActing)" />
+                    <p>@action.Description</p>
+                    @if (action.Key == "complete")
+                    {
+                        <label>
+                            <span>Итоговый комментарий</span>
+                            <textarea name="CompletionNotes" rows="4" required maxlength="2000">@error?.Values.GetValueOrDefault("CompletionNotes")</textarea>
+                        </label>
+                        <partial name="_UploadField" />
+                    }
+                    @if (action.Key is "cancel" or "void")
+                    {
+                        <label>
+                            <span>Причина</span>
+                            <textarea name="Reason" rows="3" required maxlength="2000">@error?.Values.GetValueOrDefault("Reason")</textarea>
+                        </label>
+                        <label class="maintenance-check-label"><input type="checkbox" name="Confirm" value="true" checked="@(error?.Values.GetValueOrDefault("Confirm") == "true")" required /> Подтверждаю действие</label>
+                    }
+                    <div class="maintenance-form-actions">
+                        <button class="button button--primary" type="submit" data-submit-label>@action.Submit</button>
+                        <button class="button button--outline" type="button" data-maint-collapse>Закрыть</button>
+                    </div>
+                </form>
+            </details>
+        }
+    </section>
+}

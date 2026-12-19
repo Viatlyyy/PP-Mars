@@ -1,0 +1,65 @@
+@using System.Globalization
+@using Mars.Library.Model
+@using Microsoft.AspNetCore.WebUtilities
+@model EquipmentDetailPage
+@{
+    var maintenance = Url.Content("~/maintenance");
+    var context = QueryHelpers.AddQueryString(Model.Path, new Dictionary<string,string?>
+    {
+        ["tab"] = "maintenance",
+        ["from"] = Model.Query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        ["to"] = Model.Query.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        ["maintenanceStatus"] = Model.Query.MaintenanceStatus?.ToString(),
+        ["page"] = Model.Query.Page > 1 ? Model.Query.Page.ToString(CultureInfo.InvariantCulture) : null
+    });
+}
+<section class="equipment-card" aria-labelledby="equipment-maintenance-title">
+    <h2 id="equipment-maintenance-title">Задания обслуживания</h2>
+    <form class="equipment-inline-form" action="@Model.Path" method="get">
+        <input type="hidden" name="tab" value="maintenance" />
+        <input type="hidden" name="back" value="@Model.Back" />
+        @if (Model.Query.MaintenanceBack is { } taskBack)
+        { <input type="hidden" name="maintenanceBack" value="@taskBack" /> }
+        <label>С даты <input type="date" name="from" class="form-input" value="@Model.Query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+        <label>По дату <input type="date" name="to" class="form-input" value="@Model.Query.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+        <label>Статус
+            <select class="form-input" name="maintenanceStatus">
+                <option value="">Все статусы</option>
+                @foreach (var status in Enum.GetValues<MaintenanceStatus>())
+                {
+                    <option value="@status" selected="@(status == Model.Query.MaintenanceStatus)">@EquipmentText.Maintenance(status)</option>
+                }
+            </select>
+        </label>
+        <button class="button button--outline" type="submit">Применить</button>
+        <a class="equipment-link" href="@QueryHelpers.AddQueryString(Model.Path,"tab","maintenance")">Сбросить</a>
+    </form>
+    @if (Model.MaintenanceHistory.Count == 0)
+    {
+        <p class="equipment-empty">По выбранным условиям нет доступных заданий.</p>
+    }
+    else
+    {
+        <div class="equipment-table-scroll" role="region" aria-label="Задания обслуживания оборудования" tabindex="0">
+            <table class="equipment-table equipment-table--compact">
+                <thead><tr><th scope="col">Задание</th><th scope="col">Плановое начало</th><th scope="col">Статус</th><th scope="col">Исполнитель</th></tr></thead>
+                <tbody>
+                    @foreach (var task in Model.MaintenanceHistory)
+                    {
+                        <tr data-equipment-maintenance-id="@task.Id">
+                            <td><a class="equipment-link" href="@QueryHelpers.AddQueryString(maintenance+"/"+task.Id,"returnUrl",context)">@task.Title</a></td>
+                            <td>@EquipmentText.Moment(task.PlannedStartAt)</td>
+                            <td>@EquipmentText.Maintenance(task.Status)
+                                @if (task.IsVoided) { <small class="equipment-maintenance-late">Ошибочная запись</small> }
+                                @if (task.IsOverdue) { <small class="equipment-maintenance-late">Просрочено</small> }
+                            </td>
+                            <td>@(task.Assignee ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_DetailPaging.cshtml" model="Model" />
+    }
+    <a class="equipment-link" href="@maintenance?view=list&amp;period=all&amp;history=1&amp;equipmentId=@Model.Machine.Id">Открыть в реестре ТО <span aria-hidden="true">→</span></a>
+</section>

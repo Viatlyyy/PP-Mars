@@ -1,0 +1,187 @@
+@using Mars.Library.Model
+@model EquipmentDetailPage
+@{
+    Layout = "_OverviewLayout";
+    var machine = Model.Machine;
+    var referenced = machine.Mode == EquipmentMode.Reference;
+    var icons = Url.Content("~/img/icons.svg");
+    var files = Url.Content("~/files");
+    var tabs = new[]
+    {
+        ("repairs", "Заявки и ремонты"), ("maintenance", "Обслуживание"), ("documents", "Документы"),
+        ("history", "История паспорта"), ("sources", "Источники и подтверждение")
+    };
+    ViewData["Title"] = machine.Name;
+    ViewData["Breadcrumb"] = machine.InventoryNumber ?? (referenced ? "Справочное упоминание" : "Паспорт");
+    ViewData["EquipmentBack"] = Model.Back;
+    var editTitle = referenced ? "Редактировать упоминание" : "Редактировать";
+    var operations = new Dictionary<string, string>
+    {
+        ["edit"] = editTitle, ["inventory"] = "Изменить инвентарный номер", ["site"] = "Перенести на другой участок",
+        ["source"] = "Добавить источник", ["promote"] = "Перевести в рабочий реестр",
+        ["demote"] = "Вернуть в справочный режим", ["archive"] = "Архивировать", ["restore"] = "Восстановить"
+    };
+    var hasSidePanel = Model.Input is not null && Model.Panel is not null && operations.ContainsKey(Model.Panel);
+    var panelTarget = Model.Panel == "edit" ? "#equipment-edit" : "#equipment-actions";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/equipment.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/js/equipment.js" asp-append-version="true" defer></script>
+}
+<div class="equipment-page @(hasSidePanel ? "equipment-page--panel" : "")" data-equipment-page>
+    <div>
+        <header class="equipment-heading equipment-heading--detail">
+            <div class="equipment-title">
+                <h1 id="page-title">@machine.Name</h1>
+                @if (machine.InventoryNumber is { } inventory)
+                {
+                    <span class="equipment-inventory">@inventory</span>
+                }
+                <span class="equipment-badge equipment-badge--@Model.Badge.ToString().ToLowerInvariant()">@EquipmentText.Badge(Model.Badge)</span>
+            </div>
+            @if (Model.CanEdit || Model.CanChangeMode)
+            {
+                <div class="equipment-actions">
+                    @if (Model.CanEdit && !machine.IsArchived && !referenced)
+                    {
+                        <a class="button button--outline" href="@Model.Url(panel: "edit")" id="equipment-edit">
+                            <svg class="icon" aria-hidden="true"><use href="@(icons)#edit"></use></svg>@editTitle
+                        </a>
+                    }
+                    <details class="equipment-details equipment-action-menu">
+                        <summary id="equipment-actions" class="button button--outline">
+                            Действия <svg class="icon equipment-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+                        </summary>
+                        <ul class="equipment-action-links">
+                            @if (machine.IsArchived && Model.CanEdit)
+                            {
+                                <li><a class="equipment-link" href="@Model.Url(panel: "restore")">@operations["restore"]</a></li>
+                            }
+                            @if (!machine.IsArchived)
+                            {
+                                @if (Model.CanEdit && !referenced)
+                                {
+                                    <li><a class="equipment-link" href="@Model.Url(panel: "site")">@operations["site"]</a></li>
+                                    <li><a class="equipment-link" href="@Model.Url(panel: "inventory")">@operations["inventory"]</a></li>
+                                    <li><a class="equipment-link" href="@Model.Url(panel: "archive")">@operations["archive"]</a></li>
+                                }
+                                @if (Model.CanEdit)
+                                {
+                                    <li><a class="equipment-link" href="@Model.Url(panel: "source")">@operations["source"]</a></li>
+                                }
+                                @if (Model.CanChangeMode)
+                                {
+                                    var mode = referenced ? "promote" : "demote";
+                                    <li><a class="equipment-link" href="@Model.Url(panel: mode)">@operations[mode]</a></li>
+                                }
+                            }
+                        </ul>
+                    </details>
+                </div>
+            }
+        </header>
+        @if (Model.Feedback is not null)
+        {
+            <p class="form-message form-message--success equipment-feedback" role="status">@Model.Feedback</p>
+        }
+        <section class="equipment-card equipment-passport" aria-labelledby="equipment-passport-title">
+            @if (Model.Photo is { } photo)
+            {
+                <a class="equipment-photo" href="@files/@photo.Id/preview" aria-label="Открыть фотографию оборудования" target="_blank" rel="noopener noreferrer">
+                    <img src="@files/@photo.Id/thumbnail" alt="Фотография оборудования «@machine.Name»" />
+                </a>
+            }
+            else
+            {
+                <div class="equipment-photo">
+                    <p><svg class="icon" aria-hidden="true"><use href="@(icons)#machine"></use></svg>Фотография не предоставлена</p>
+                </div>
+            }
+            <div>
+                <h2 id="equipment-passport-title">Паспорт оборудования</h2>
+                @if (referenced)
+                {
+                    <p class="form-message form-message--notice">Справочное упоминание. Наличие актуального экземпляра требует подтверждения.</p>
+                }
+                <dl class="equipment-properties">
+                    <div><dt>Инвентарный номер</dt><dd>@(machine.InventoryNumber ?? EquipmentText.Unknown)</dd></div>
+                    <div><dt>Модель</dt><dd>@(machine.Model ?? EquipmentText.Unknown)</dd></div>
+                    <div><dt>Участок</dt><dd>@(Model.SiteName ?? EquipmentText.Unknown)</dd></div>
+                    <div><dt>Ответственный</dt><dd>@(Model.CustodianName ?? EquipmentText.Unknown)</dd></div>
+                    <div><dt>Дата ввода</dt><dd>@(machine.CommissionedOn.HasValue ? EquipmentText.Date(machine.CommissionedOn) : EquipmentText.Unknown)</dd></div>
+                    <div><dt>Серийный номер</dt><dd>@(machine.SerialNumber ?? EquipmentText.Unknown)</dd></div>
+                    <div><dt>Местоположение</dt><dd>@(machine.Location ?? EquipmentText.Unknown)</dd></div>
+                    <div><dt>Работоспособность</dt><dd>@EquipmentText.Condition(machine.Condition)</dd></div>
+                    @if (machine.ConditionNotes is not null) { <div><dt>Пояснение к состоянию</dt><dd>@machine.ConditionNotes</dd></div> }
+                    @if (machine.Notes is not null) { <div><dt>Примечания</dt><dd>@machine.Notes</dd></div> }
+                    @if (Model.HasRepair || Model.HasMaintenance)
+                    {
+                        <div><dt>Выполняемые работы</dt><dd>@(Model.HasRepair && Model.HasMaintenance ? "Ремонт и обслуживание" : Model.HasRepair ? "Ремонт" : "Обслуживание")</dd></div>
+                    }
+                </dl>
+                <div class="equipment-file">
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#file"></use></svg>
+                    @if (Model.Passport is { } passport)
+                    {
+                        <div><a class="equipment-link" href="@files/@passport.Id/preview" target="_blank" rel="noopener noreferrer">@(passport.Title ?? passport.OriginalName)</a><br/><span class="equipment-amount">@EquipmentText.Size(passport.SizeBytes)</span></div>
+                        <a class="equipment-icon-action" href="@files/@passport.Id/download" aria-label="Скачать актуальный паспорт">
+                            <svg class="icon" aria-hidden="true"><use href="@(icons)#download"></use></svg>
+                        </a>
+                    }
+                    else
+                    {
+                        <div><strong>Файл паспорта</strong><span class="equipment-muted">Актуальный паспорт не загружен</span></div>
+                    }
+                </div>
+            </div>
+        </section>
+        @if (Model.Query.MaintenanceBack is { } taskBack)
+        {
+            <a class="equipment-link" data-maintenance-back href="@taskBack">Вернуться к заданию ТО</a>
+        }
+        <nav class="equipment-tabs" aria-label="Разделы паспорта" data-equipment-tabs>
+            @foreach (var (tab, label) in tabs)
+            {
+                <a href="@Model.Url(tab: tab)" aria-current="@(Model.Tab == tab ? "page" : null)" data-equipment-tab="@tab">@label</a>
+            }
+        </nav>
+        <div class="equipment-tab-content" data-equipment-content>
+            @switch (Model.Tab)
+            {
+                case "maintenance":
+                    <div class="equipment-maintenance-layout">
+                        <partial name="_MaintenanceHistory.cshtml" model="Model" />
+                        <partial name="_NearestMaintenance.cshtml" model="Model" />
+                    </div>
+                    break;
+                case "documents":
+                    <partial name="_Documents.cshtml" model="Model" />
+                    break;
+                case "history":
+                    <partial name="_History.cshtml" model="Model" />
+                    break;
+                case "sources":
+                    <partial name="_Sources.cshtml" model="Model" />
+                    break;
+                default:
+                    <div class="equipment-maintenance-layout">
+                        <partial name="_Repairs.cshtml" model="Model" />
+                        <partial name="_NearestMaintenance.cshtml" model="Model" />
+                    </div>
+                    break;
+            }
+        </div>
+    </div>
+    @if (Model.Input is not null && Model.Panel is { } command && operations.TryGetValue(command, out var operation))
+    {
+        var panelData = new ViewDataDictionary(ViewData)
+        {
+            ["Operation"] = command, ["Reference"] = referenced && command != "promote", ["PanelTitle"] = operation,
+            ["Close"] = Model.Url() + panelTarget, ["Post"] = Model.Post(command),
+            ["Sites"] = Model.Sites, ["People"] = Model.People
+        };
+        <partial name="_Panel.cshtml" model="Model.Input" view-data="panelData" />
+    }
+</div>

@@ -1,0 +1,51 @@
+@using Mars.Application.Reports
+@model ReportPage
+@{
+    var snapshot = Model.Snapshot!;
+    var url = Url.Content("~/reports/") + Model.Token;
+    var icons = Url.Content("~/img/icons.svg");
+    var count = snapshot.Rows.Length;
+    var changed = Model.Error is not null || !Model.Filter.Parameters().SequenceEqual(snapshot.Filter.Parameters());
+}
+<section class="report-result" aria-labelledby="report-result-title" data-report-result data-report-protected>
+    <div class="report-result-header report-surface">
+        <div>
+            <h2 id="report-result-title" tabindex="-1" data-report-focus>
+                @(snapshot.Filter.Kind == ReportKind.Repairs ? "Сформированный отчёт по ремонтам" : "Сформированный отчёт по обслуживанию")
+            </h2>
+            <p class="report-note">Снимок доступен до @EquipmentText.Moment(snapshot.Expires) (МСК).</p>
+            <p class="report-note" data-report-filter-changed hidden="@(!changed)">Ниже показан ранее сформированный отчёт.</p>
+        </div>
+        <div class="report-result-actions">
+            <form method="post" action="@(url + "/export")" data-report-export>
+                @Html.AntiForgeryToken()
+                <button type="submit" class="button button--outline" disabled="@(count > 10_000)" aria-describedby="report-export-summary">
+                    <span class="report-spinner" aria-hidden="true"></span>
+                    <svg class="icon report-action-icon" aria-hidden="true"><use href="@(icons)#download"></use></svg>Экспорт CSV
+                </button>
+            </form>
+            <a class="button button--outline" href="@(url + "/print")">Печать</a>
+        </div>
+        <partial name="_SnapshotContext" model="snapshot" />
+        <p class="report-note" id="report-export-summary">
+            @(count > 10_000
+                ? $"В выборке {count:N0} записей. Лимит CSV — 10 000. Сузьте выборку и сформируйте отчёт снова."
+                : $"CSV содержит все записи снимка ({count:N0}).")
+        </p>
+        <p class="report-note" role="status" data-report-export-state hidden></p>
+    </div>
+    <partial name="_ReportMetrics" model="Model" />
+    @if (count == 0)
+    {
+        <p class="report-surface report-empty">За выбранный период записей не найдено.</p>
+    }
+    @if (snapshot.Filter.Kind == ReportKind.Repairs && snapshot.Counts.Total > 0)
+    {
+        <div class="report-charts">
+            <partial name="_ReportWeeks" model="Model" />
+            <partial name="_ReportRecurrences" model="Model" />
+        </div>
+        <partial name="_ReportCategories" model="Model" />
+    }
+    <partial name="_EquipmentSummary" model="Model" />
+</section>

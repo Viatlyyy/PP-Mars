@@ -1,0 +1,74 @@
+@using Mars.Library.Model
+@model EquipmentInput
+@{
+    var op = (string)ViewData["Operation"]!;
+    var reference = (bool?)ViewData["Reference"] == true;
+    var title = (string)ViewData["PanelTitle"]!;
+    var close = (string)ViewData["Close"]!;
+    var post = (string)ViewData["Post"]!;
+    var icons = Url.Content("~/img/icons.svg");
+    var reasons = op is "site" or "inventory" or "promote" or "demote" or "archive" or "restore";
+    var explanation = op switch
+    {
+        "site" => "Связанные работы сохранят прежний участок. Документы будут доступны по новому участку. Открытые работы могут заблокировать перенос.",
+        "inventory" => "Номер изменится в паспорте. Прежнее значение сохранится в истории.",
+        "promote" => "После подтверждения актуального экземпляра запись появится в рабочем реестре.",
+        "demote" => "Паспорт исчезнет из рабочего реестра. Для повторного перевода потребуется новое актуальное подтверждение.",
+        "archive" => "Паспорт исчезнет из активного реестра. История и документы сохранятся. Открытые работы могут заблокировать архивирование.",
+        "restore" => "Паспорт вернётся в рабочий реестр после сверки участка, ответственного и действующих подтверждений.",
+        "source" => "Данные источника сохраняются в истории. Уточнения оформляются новым источником.",
+        _ => null
+    };
+}
+<aside class="equipment-card equipment-panel" aria-labelledby="equipment-panel-title" data-equipment-panel>
+    <div class="equipment-panel-heading">
+        <h2 id="equipment-panel-title" tabindex="-1">@title</h2>
+        <a class="equipment-icon-action" href="@close" aria-label="Закрыть форму" data-equipment-close>
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#close"></use></svg>
+        </a>
+    </div>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        @Html.ValidationSummary(false, "Проверьте форму", new { @class = "form-message form-message--error", role = "alert", tabindex = "-1" })
+        @if (Context.Response.StatusCode == 409)
+        {
+            <a class="equipment-link" href="@close">Открыть актуальную запись</a>
+        }
+    }
+    @if (explanation is not null)
+    {
+        <p class="equipment-muted">@explanation</p>
+    }
+    <form class="equipment-form" action="@post" method="post" enctype="multipart/form-data" data-equipment-edit data-equipment-rejected="@(!ViewData.ModelState.IsValid ? "true" : null)">
+        @Html.AntiForgeryToken()
+        <p class="form-message form-message--error" role="alert" tabindex="-1" data-equipment-file-message hidden></p>
+        <input type="hidden" asp-for="Version" />
+        <input type="hidden" asp-for="CommandId" />
+        @if (op is "new" or "edit" or "site" or "inventory" or "promote")
+        {
+            <partial name="_PassportFields.cshtml" model="Model" />
+        }
+        @if (reasons)
+        {
+            <div class="form-field">
+                <label asp-for="Reason">Причина <span aria-hidden="true">*</span></label>
+                <textarea asp-for="Reason" class="form-input" required maxlength="2000"></textarea>
+                <span asp-validation-for="Reason" class="equipment-muted"></span>
+            </div>
+        }
+        @if (op is "new" or "edit" or "site" or "inventory" or "promote" or "restore" or "source")
+        {
+            <partial name="_SourceFields.cshtml" model="Model" />
+        }
+        @if (reasons)
+        {
+            <label class="equipment-filter-option"><input asp-for="Confirmed" required /> Подтверждаю действие</label>
+        }
+        <div class="equipment-form-actions">
+            <button class="button button--primary" type="submit">
+                @(op switch { "archive" => "Архивировать", "restore" => "Восстановить", "promote" or "demote" => "Перевести", _ => "Сохранить" })
+            </button>
+            <a class="button button--outline" href="@close" data-equipment-close>Отмена</a>
+        </div>
+    </form>
+</aside>

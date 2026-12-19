@@ -1,0 +1,89 @@
+@using Microsoft.AspNetCore.WebUtilities
+@using System.Globalization
+@using Mars.Library.Model
+@model EquipmentDetailPage
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var requestRoot = Url.Content("~/requests");
+    var contextUrl = Model.Url();
+    var newRepair = QueryHelpers.AddQueryString(requestRoot + "/create", new Dictionary<string, string?>
+    {
+        ["equipmentId"] = Model.Machine.Id.ToString(CultureInfo.InvariantCulture), ["returnUrl"] = contextUrl
+    });
+    var filtered = Model.Query.From.HasValue || Model.Query.To.HasValue || Model.Query.RepairStatus.HasValue;
+}
+<div>
+    <section class="equipment-card" aria-labelledby="equipment-repairs-title">
+        <h2 id="equipment-repairs-title">История заявок и ремонтов</h2>
+        @if (Model.CanCreateRepair)
+        {
+            <a class="button button--primary" href="@newRepair">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>Создать заявку
+            </a>
+        }
+        @if (Model.Repairs.Count > 0)
+        {
+            <a class="equipment-link" href="@(new RepairQuery { EquipmentId = Model.Machine.Id }.Url(requestRoot))">Открыть реестр заявок оборудования</a>
+        }
+        @if (Model.Repairs.Count > 0 || filtered)
+        {
+            <details class="equipment-details" open="@filtered">
+                <summary class="equipment-link">
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#filter"></use></svg> Фильтры
+                    <svg class="icon equipment-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+                </summary>
+                <form class="equipment-inline-form" action="@Model.Path" method="get">
+                    <input type="hidden" name="back" value="@Model.Back" />
+                    @if (Model.Query.MaintenanceBack is { } taskBack)
+                    { <input type="hidden" name="maintenanceBack" value="@taskBack" /> }
+                    <label>С даты <input type="date" name="from" class="form-input" value="@Model.Query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+                    <label>По дату <input type="date" name="to" class="form-input" value="@Model.Query.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+                    <label>Статус
+                        <select class="form-input" name="repairStatus">
+                            <option value="">Все статусы</option>
+                            @foreach (var status in Enum.GetValues<RepairStatus>())
+                            {
+                                <option value="@status" selected="@(status == Model.Query.RepairStatus)">@EquipmentText.Repair(status)</option>
+                            }
+                        </select>
+                    </label>
+                    <button class="button button--outline" type="submit">Применить</button>
+                    @if (filtered)
+                    {
+                        <a class="equipment-link" href="@(Model.Path + Microsoft.AspNetCore.Http.QueryString.Create("back", Model.Back))">Сбросить</a>
+                    }
+                </form>
+            </details>
+        }
+        @if (Model.Repairs.Count == 0)
+        {
+            <div class="equipment-empty">
+                <strong>@(filtered ? "По выбранным условиям заявок не найдено" : "Доступных заявок пока нет")</strong>
+            </div>
+        }
+        else
+        {
+            <div class="equipment-table-scroll" role="region" aria-label="Таблица связанных заявок" tabindex="0">
+                <table class="equipment-table equipment-table--compact">
+                    <thead><tr><th scope="col">Заявка</th><th scope="col">Проблема</th><th scope="col">Создана</th><th scope="col">Статус</th><th scope="col">Исполнитель</th><th scope="col">Последний результат</th></tr></thead>
+                    <tbody>
+                    @foreach (var repair in Model.Repairs)
+                    {
+                        var color = repair.Status switch
+                        {
+                            RepairStatus.InProgress or RepairStatus.Waiting => "repair", RepairStatus.Completed or RepairStatus.Closed => "complete", _ => "archived"
+                        };
+                        <tr>
+                            <td><a class="equipment-inventory" href="@QueryHelpers.AddQueryString($"{requestRoot}/{repair.Id}", "returnUrl", contextUrl)">@repair.Number</a></td><td>@repair.Subject</td>
+                            <td>@EquipmentText.Moment(repair.CreatedAt)</td>
+                            <td><span class="equipment-badge equipment-badge--@color">@EquipmentText.Repair(repair.Status)</span></td>
+                            <td>@(repair.Assignee ?? "—")</td><td>@EquipmentText.Moment(repair.LastResultAt)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_DetailPaging.cshtml" model="Model" />
+        }
+    </section>
+</div>

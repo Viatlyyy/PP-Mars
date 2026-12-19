@@ -1,0 +1,94 @@
+@using System.Globalization
+@using Mars.Application.Reports
+@model ReportPage
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var filter = Model.Filter;
+    var maintenance = Model.Submitted?["kind"].Count == 1
+        ? Model.Submitted["kind"][0] == "maintenance"
+        : filter.Kind == ReportKind.Maintenance;
+    var selectedSites = Model.Submitted is { } fields
+        ? Model.Sites.Where(site => fields["siteId"].Contains(site.Id.ToString(CultureInfo.InvariantCulture)))
+            .Select(site => site.Id).ToHashSet()
+        : filter.SiteIds.ToHashSet();
+    var submittedFrom = Model.Submitted?["from"].FirstOrDefault() ?? ReportFilter.Key(filter.From);
+    var submittedTo = Model.Submitted?["to"].FirstOrDefault() ?? ReportFilter.Key(filter.To);
+    string? Invalid(string field) => Model.ErrorField == field ? "true" : null;
+    string? Describe(string field) => Model.ErrorField == field ? "report-validation" : null;
+    var dateError = Model.ErrorField is "from" or "to";
+}
+@if (Model.Error is not null)
+{
+    <p id="report-validation" class="report-alert" role="alert" tabindex="-1" data-report-validation>@Model.Error</p>
+}
+<form class="report-filter" action="@Url.Content("~/reports/generate")" method="post" data-report-generate>
+    @Html.AntiForgeryToken()
+    @if (Model.Token is not null)
+    {
+        <input type="hidden" name="snapshot" value="@Model.Token" />
+    }
+    <button type="submit" hidden></button>
+    <fieldset class="report-kind" aria-invalid="@Invalid("kind")" aria-describedby="@Describe("kind")">
+        <legend class="visually-hidden">Вид отчёта</legend>
+        <label><input type="radio" name="kind" value="repairs" checked="@(!maintenance)" />Ремонтные заявки</label>
+        <label><input type="radio" name="kind" value="maintenance" checked="@maintenance" />Техническое обслуживание</label>
+    </fieldset>
+    <div class="report-filter-fields report-surface">
+        <fieldset class="report-period">
+            <legend>
+                <span class="report-date-repairs">Дата создания заявок</span>
+                <span class="report-date-maintenance">Дата планового начала ТО</span>
+            </legend>
+            <div class="report-period-inputs">
+                <label for="report-from" class="visually-hidden">Дата с</label>
+                <input class="form-input" type="@(dateError && Model.ErrorField == "from" ? "text" : "date")"
+                       id="report-from" name="from" value="@submittedFrom" aria-invalid="@Invalid("from")"
+                       aria-describedby="@Describe("from")" required maxlength="10" />
+                <span aria-hidden="true">–</span>
+                <label for="report-to" class="visually-hidden">Дата по</label>
+                <input class="form-input" type="@(dateError && Model.ErrorField == "to" ? "text" : "date")"
+                       id="report-to" name="to" value="@submittedTo" aria-invalid="@Invalid("to")"
+                       aria-describedby="@Describe("to")" required maxlength="10" />
+            </div>
+        </fieldset>
+        <fieldset class="report-site-field" aria-invalid="@Invalid("siteId")" aria-describedby="@Describe("siteId")">
+            <legend>Участки</legend>
+            <details class="report-sites" data-report-sites>
+                <summary><span data-report-sites-label>@(selectedSites.Count == 0 ? "Все участки" : $"Выбрано: {selectedSites.Count}")</span>
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg></summary>
+                <div class="report-site-options">
+                    @foreach (var site in Model.Sites)
+                    {
+                        <label><input type="checkbox" name="siteId" value="@site.Id.ToString(CultureInfo.InvariantCulture)"
+                                      checked="@selectedSites.Contains(site.Id)" />@site.Name</label>
+                    }
+                    @if (Model.Sites.Count == 0)
+                    {
+                        <p>Доступные участки отсутствуют.</p>
+                    }
+                </div>
+            </details>
+        </fieldset>
+        <fieldset class="report-equipment-field">
+            <legend><label for="report-equipment">Оборудование</label></legend>
+            <div>
+                <select id="report-equipment" class="form-input" name="equipmentId" aria-invalid="@Invalid("equipmentId")"
+                        aria-describedby="@Describe("equipmentId")">
+                    <option value="">Всё оборудование</option>
+                    @if (Model.EquipmentLabel is { } machine && filter.EquipmentId is { } id)
+                    {
+                        <option value="@id.ToString(CultureInfo.InvariantCulture)" selected>@machine</option>
+                    }
+                </select>
+                <button class="button button--outline" type="submit" formaction="@Url.Content("~/reports/options")"
+                        data-report-find>Найти оборудование</button>
+            </div>
+        </fieldset>
+        <button class="button button--primary report-generate" type="submit">
+            <span class="report-spinner" aria-hidden="true"></span>
+            <svg class="icon report-action-icon" aria-hidden="true"><use href="@(icons)#chart-bars"></use></svg>
+            <span>Сформировать</span>
+        </button>
+        <span class="visually-hidden" role="status" data-report-search-state></span>
+    </div>
+</form>

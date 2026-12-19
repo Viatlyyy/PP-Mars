@@ -1,0 +1,133 @@
+@using Mars.Library.Model
+@using System.Globalization
+@using Microsoft.AspNetCore.WebUtilities
+@model RepairListPage
+@{
+    Layout = "_OverviewLayout";
+    ViewData["Title"] = "Заявки на ремонт";
+    var root = Url.Content("~/requests");
+    var icons = Url.Content("~/img/icons.svg");
+    var query = Model.Query;
+    var back = query.Url(root);
+    var create = QueryHelpers.AddQueryString($"{root}/create", "returnUrl", back);
+    var tabs = new[] { ("all", "Все заявки"), ("mine", "Мои заявки"), ("late", "Просроченные") };
+}
+@section Styles { <link rel="stylesheet" href="~/css/requests.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/requests.js" asp-append-version="true" defer></script> }
+<div class="request-page page-enter" data-repair-list>
+    <header class="request-heading">
+        <h1 id="page-title">Заявки на ремонт</h1>
+        @if (query.Overview is { } overview)
+        { <a href="@overview" class="request-overview-back">Назад к обзору</a> }
+        @if (Model.CanCreate)
+        {
+            <a class="button button--primary request-create-link" data-list-create href="@create">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg> Создать заявку
+            </a>
+        }
+    </header>
+    <nav class="request-tabs" data-list-tabs aria-label="Вкладки реестра">
+        @foreach (var (tab, label) in tabs)
+        {
+            <a class="request-tab" aria-current="@(query.Tab == tab ? "page" : null)" href="@query.Url(root, 1, tab)">@label</a>
+        }
+    </nav>
+    <form class="request-card request-filters" data-list-form method="get" action="@root">
+        <input type="hidden" name="tab" value="@query.Tab" />
+        <input type="hidden" name="size" value="@query.Size" />
+        <input type="hidden" name="sort" value="@query.Sort" />
+        @if (query.Overview is { } overviewUrl) { <input type="hidden" name="overview" value="@overviewUrl" /> }
+        @if (!string.IsNullOrEmpty(query.Focus))
+        {
+            <div class="request-focus-context">
+                <input type="hidden" name="focus" value="@query.Focus" />
+                <strong>@(query.Focus == "attention" ? "Требуют внимания" : query.Focus == "acceptance" ? "Ожидают вашей приёмки" : "Недопустимая очередь")</strong>
+                <span>Все периоды, если не выбран дополнительный период. Условия ниже сужают очередь.</span>
+                <a href="@(new RepairQuery { Overview=query.Overview }.Url(root))">Сбросить очередь</a>
+            </div>
+        }
+        <div class="request-filter-row">
+            <label class="request-search">
+                <span class="request-visually-hidden">Поиск по номеру, теме или оборудованию</span>
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#search"></use></svg>
+                <input class="form-input" type="search" name="q" value="@query.Q" maxlength="200"
+                       placeholder="Номер заявки или оборудование" autocomplete="off" />
+            </label>
+            <details class="request-disclosure request-status-filter">
+                <summary class="form-input">
+                    Статус @(query.Status.Length == 0 ? "" : $"({query.Status.Length})")
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+                </summary>
+                <div class="request-popover">
+                    @foreach (var status in Enum.GetValues<RepairStatus>())
+                    {
+                        <label><input type="checkbox" name="status" value="@status" checked="@query.Status.Contains(status)" /> @EquipmentText.Repair(status)</label>
+                    }
+                </div>
+            </details>
+            <select name="priority" class="form-input" aria-label="Приоритет">
+                <option value="">Приоритет</option>
+                @foreach (var priority in new[] { RepairPriority.Low, RepairPriority.Medium, RepairPriority.High })
+                {
+                    <option value="@priority" selected="@(query.Priority == priority)">@RepairText.Priority(priority)</option>
+                }
+            </select>
+            <select name="siteId" class="form-input" aria-label="Участок">
+                <option value="">Участок</option>
+                @foreach (var site in Model.Sites)
+                {
+                    <option value="@site.Id" selected="@(query.SiteId == site.Id)">@site.Name</option>
+                }
+                @if (query.SiteId != null && !Model.Sites.Any(row => row.Id == query.SiteId))
+                { <option value="@query.SiteId" selected>Выбранный участок</option> }
+            </select>
+            <select name="assigneeId" class="form-input" aria-label="Исполнитель">
+                <option value="">Исполнитель</option>
+                <option value="0" selected="@(query.AssigneeId == 0)">Не назначен</option>
+                @foreach (var assignee in Model.Assignees)
+                {
+                    <option value="@assignee.Id" selected="@(query.AssigneeId == assignee.Id)">@assignee.Name</option>
+                }
+                @if (query.AssigneeId is > 0 && !Model.Assignees.Any(row => row.Id == query.AssigneeId))
+                { <option value="@query.AssigneeId" selected>Выбранный исполнитель</option> }
+            </select>
+            <a class="request-reset" href="@(new RepairQuery { Overview=query.Overview }.Url(root, tab: query.Tab))">Сбросить</a>
+        </div>
+        <div class="request-filter-actions">
+            <details class="request-disclosure request-advanced" open="@(query.EquipmentId != null || query.From != null || query.To != null || query.Unscheduled || query.Tab == "mine")">
+                <summary><svg class="icon" aria-hidden="true"><use href="@(icons)#filter"></use></svg> Дополнительные фильтры
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+                </summary>
+                <div class="request-advanced-fields">
+                    @if (query.Tab == "mine")
+                    {
+                        <label>Участие
+                            <select name="mine" class="form-input">
+                                <option value="both" selected="@(query.Mine == "both")">Все мои</option>
+                                <option value="author" selected="@(query.Mine == "author")">Я автор</option>
+                                <option value="assignee" selected="@(query.Mine == "assignee")">Я исполнитель</option>
+                            </select>
+                        </label>
+                    }
+                    <label>Оборудование
+                        <select name="equipmentId" class="form-input">
+                            <option value="">Все доступное</option>
+                            @foreach (var machine in Model.Machines)
+                            {
+                                <option value="@machine.Id" selected="@(query.EquipmentId == machine.Id)">@machine.Name</option>
+                            }
+                            @if (query.EquipmentId != null && !Model.Machines.Any(row => row.Id == query.EquipmentId))
+                            { <option value="@query.EquipmentId" selected>Выбранное оборудование</option> }
+                        </select>
+                    </label>
+                    <label>Создана с <input class="form-input" type="date" name="from" value="@query.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+                    <label>Создана по <input class="form-input" type="date" name="to" value="@query.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+                    <label class="request-checkbox"><input type="checkbox" name="unscheduled" value="true" checked="@query.Unscheduled" /> Без назначения/срока</label>
+                </div>
+            </details>
+            <button class="button button--outline request-filter-submit" type="submit">Применить</button>
+        </div>
+    </form>
+    <div class="request-load" data-list-message aria-live="polite"></div>
+    <partial name="_Results" model="Model" />
+</div>

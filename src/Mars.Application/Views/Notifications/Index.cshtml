@@ -1,0 +1,53 @@
+@using Mars.Application.Notifications
+@model NotificationSummary
+@{
+    Layout = "_OverviewLayout";
+    ViewData["Title"] = "Уведомления";
+    var root = Url.Content("~/notifications");
+}
+<section class="notification-page" aria-labelledby="page-title">
+    <header class="notification-page-heading">
+        <div><h1 id="page-title">Уведомления</h1><p>Непрочитанных: @Model.UnreadCount</p></div>
+        @if (Model.UnreadCount > 0)
+        {
+            <form method="post" action="@root/read-all" data-lock-submit>
+                @Html.AntiForgeryToken()
+                <button class="button button--outline" type="submit" data-submit-button data-busy-label="Отмечаем уведомления…">
+                    <span data-submit-label>Отметить все прочитанными</span>
+                </button>
+                <span class="visually-hidden" role="status" data-submit-status></span>
+            </form>
+        }
+    </header>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="notification-page-empty">Нет уведомлений.</p>
+    }
+    else
+    {
+        <ol class="notification-list notification-page-list">
+            @foreach (var item in Model.Items)
+            {
+                <li class="notification-row" data-notification-row data-unread="@(item.ReadAt is null ? "true" : "false")">
+                    <div class="notification-row-body">
+                        <a href="@item.Href">@item.Message</a>
+                        <time datetime="@item.CreatedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">
+                            @EquipmentText.Moment(item.CreatedAt) · Москва
+                        </time>
+                        <span class="notification-read-state">@(item.ReadAt is null ? "Новое" : "Прочитано")</span>
+                    </div>
+                    @if (item.ReadAt is null)
+                    {
+                        <form method="post" action="@root/@item.Id/read" data-lock-submit>
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="button button--outline" data-submit-button data-busy-label="Отмечаем уведомление…">
+                                <span data-submit-label>Отметить прочитанным</span>
+                            </button>
+                            <span class="visually-hidden" role="status" data-submit-status></span>
+                        </form>
+                    }
+                </li>
+            }
+        </ol>
+    }
+</section>
