@@ -1,0 +1,62 @@
+.repair-result-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block-start: 1rem; }
+.repair-result-actions .button { flex: 1 1 12rem; }
+.repair-result-status, .repair-acceptance, .repair-other-work { margin-block: 1rem; padding: .8rem; border: 1px solid var(--request-border); border-radius: 8px; background: var(--blue-wash); }
+.repair-other-work { background: #fff5df; border-color: #e7c78f; }
+.repair-other-work a { display: block; margin-block-start: .4rem; overflow-wrap: anywhere; }
+.repair-result-fields { display: grid; gap: .9rem; margin-block: 1rem; }
+.repair-result-fields dt { color: var(--muted); font-size: .9em; margin-block-end: .2rem; }
+.repair-result-fields dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.repair-result-record { min-inline-size: 0; overflow-wrap: anywhere; }
+.repair-result-record h3 { font-size: 1.15rem; }
+.repair-result-record h4 { margin: 0 0 .4rem; }
+.repair-result-panel { inline-size: min(680px, 100%); }
+.repair-result-panel form { display: grid; gap: .6rem; }
+.repair-result-panel textarea, .repair-result-panel select, .repair-result-panel input:not([type=hidden]):not([type=checkbox]) { inline-size: 100%; min-inline-size: 0; }
+.repair-result-panel label { font-weight: 600; }
+.repair-result-panel label textarea { margin-block-start: .4rem; }
+.repair-result-panel .request-muted, .repair-comment-form .request-muted { font-weight: 400; font-size: .88rem; }
+.repair-copy-option { display: flex; gap: .65rem; align-items: flex-start; margin-block: .6rem; font-weight: 400 !important; overflow-wrap: anywhere; }
+.repair-copy-option input { margin-block-start: .25rem; flex-shrink: 0; }
+.repair-comment-list { list-style: none; padding: 0; margin: .75rem 0; }
+.repair-comment { padding: 1rem 0; border-block-end: 1px solid var(--request-border); animation: message-in var(--motion-message) var(--ease) both; transition: background-color var(--motion-hover) var(--ease); }
+.repair-comment:hover { background: #f9fbfe; }
+.repair-comment header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; }
+.repair-comment time { font-size: .9em; color: var(--muted); }
+.repair-comment p { margin-block: .5rem; overflow-wrap: anywhere; }
+.repair-comment-form { display: grid; gap: .65rem; padding-block-start: .75rem; }
+.repair-comment-form textarea { inline-size: 100%; min-inline-size: 0; }
+.repair-comment-form input[type=file] { max-inline-size: 100%; }
+.repair-comment-correct { color: var(--muted); text-decoration: underline; background: transparent; border: 0; padding: .25rem 0; font: inherit; font-size: .85rem; cursor: pointer; transition: color var(--motion-hover) var(--ease), transform var(--motion-active) var(--ease); }
+.repair-comment-correct:hover { color: var(--ink); }
+.repair-comment-correct:active { transform: translateY(1px); }
+.repair-result-panel input:not([type=hidden]):not([type=checkbox]), .repair-result-panel textarea, .repair-result-panel select,
+.repair-comment-form textarea, .repair-comment-form input:not([type=hidden]):not([type=file]),
+.repair-chronology [data-event-form] input:not([type=hidden]) {
+    font: inherit; color: var(--ink); padding: .6rem .7rem; border: 1px solid #b8c3d4;
+    border-radius: 8px; background: var(--surface); transition: border-color var(--motion-hover) var(--ease), box-shadow var(--motion-hover) var(--ease);
+}
+.repair-result-panel input[readonly] { background: #e8ecf2 !important; color: var(--muted) !important; }
+.repair-result-panel textarea, .repair-comment-form textarea { resize: vertical; }
+.repair-result-panel input:hover, .repair-result-panel textarea:hover, .repair-result-panel select:hover,
+.repair-comment-form textarea:hover { border-color: var(--border-hover); }
+.repair-other-work details[open] { max-block-size: 15rem; overflow: auto; }
+.repair-event-file { gap: .6rem; flex-wrap: wrap; }
+.repair-event-file img { max-inline-size: 130px; max-block-size: 85px; object-fit: cover; border-radius: 7px; }
+[data-event-form][aria-busy=true] { opacity: .7; }
+[data-event-form] { transition: opacity var(--motion-hover) var(--ease); }
+[data-event-form] .form-message { overflow-wrap: anywhere; }
+.repair-result-panel[data-closing] { animation: repair-panel-out var(--motion-page) var(--ease) both; }
+.repair-comment-order { font-size: .85rem; }
+.repair-parameter-details { margin-block-start: .8rem; font-size: .92em; }
+.repair-parameter-details summary { font-weight: 600; }
+.repair-workflow .repair-parameter-details dl { margin-block-start: .75rem; }
+.repair-secondary { margin-block-start: .8rem; }
+.repair-draft-files { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.repair-draft-files li { display: flex; align-items: center; gap: .6rem; padding: .5rem; border: 1px solid var(--request-border); border-radius: 8px; animation: message-in var(--motion-message) var(--ease) both; }
+.repair-draft-files span { min-inline-size: 0; overflow-wrap: anywhere; flex: 1; }
+@media (max-width: 600px) {
+    .repair-result-actions .button { flex-basis: 100%; }
+    .repair-comment header { display: grid; }
+    .repair-event-file .request-attachment-name { flex: 1 1 8rem; }
+    .repair-result-panel .repair-panel-actions { display: grid; }
+}

@@ -1,0 +1,25 @@
+@model RepairResultView
+<article class="repair-result-record" data-result-id="@Model.Id">
+    <h3>Результат · эпизод № @Model.Episode</h3>
+    <p class="request-muted">@EquipmentText.Moment(Model.Occurred) · @(Model.Actor ?? "Не зафиксировано")</p>
+    <dl class="repair-result-fields">
+        <div><dt>Фактический исполнитель</dt><dd>@(Model.Actual ?? "Не зафиксировано")</dd></div>
+        <div><dt>Назначенный исполнитель</dt><dd>@(Model.Assigned ?? "Не зафиксировано")</dd></div>
+        @if (Model.ActingReason is not null) { <div><dt>Причина действия за исполнителя</dt><dd>@Model.ActingReason</dd></div> }
+        @if (Model.DifferenceReason is not null) { <div><dt>Причина расхождения с назначенным</dt><dd>@Model.DifferenceReason</dd></div> }
+        <div><dt>Участники эпизода при передаче</dt><dd>@(Model.Participants.Count > 0 ? string.Join(", ", Model.Participants) : "Снимок не зафиксирован; см. выполненные работы")</dd></div>
+        <div><dt>Причина неисправности</dt><dd>@(Model.Cause ?? "Не зафиксировано")</dd></div>
+        <div><dt>Выполненные работы</dt><dd>@(Model.Work ?? "Не зафиксировано")</dd></div>
+        <div><dt>Итог</dt><dd>@(Model.Outcome == "Resolved" ? "Неисправность устранена" : Model.Outcome == "NotConfirmed" ? "Неисправность не подтверждена" : "Не зафиксировано")</dd></div>
+        <div><dt>Категория при передаче</dt><dd>@(Model.Category ?? "Не зафиксировано")</dd></div>
+        <div><dt>Наблюдаемое состояние</dt><dd>@(Model.Condition == "Operational" ? "Работает" : Model.Condition == "Limited" ? "С ограничениями" : Model.Condition == "Stopped" ? "Остановлено" : "Не зафиксировано")</dd></div>
+        <div><dt>Рекомендации</dt><dd>@(Model.Recommendations ?? "Не указаны")</dd></div>
+    </dl>
+    <partial name="_RepairEventFiles" model="Model.Files" />
+    @if (Model.Decision is not null)
+    {
+        <section class="repair-acceptance"><h4>@(Model.Decision == "Accepted" ? "Ремонт принят" : "Возвращено на доработку")</h4>
+        <p>@Model.Reviewer · @EquipmentText.Moment(Model.Reviewed)</p>
+        @if (Model.Notes is not null) { <p class="repair-multiline">@Model.Notes</p> }</section>
+    }
+</article>

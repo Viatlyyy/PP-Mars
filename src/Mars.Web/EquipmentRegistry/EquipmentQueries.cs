@@ -19,7 +19,7 @@ public static class EquipmentAccess
         account.Role is WorkRoles.Administrator or WorkRoles.RepairCoordinator;
 }
 
-public sealed class EquipmentQueries(MarsDbContext db, TimeProvider time)
+public sealed class EquipmentQueries(MarsDbContext db, TimeProvider time, RepairQueries repairQueries)
 {
     internal static readonly RepairStatus[] ActiveRepairs = [RepairStatus.InProgress, RepairStatus.Waiting];
     internal static readonly RepairStatus[] DueRepairs = [RepairStatus.New, .. ActiveRepairs];
@@ -85,9 +85,15 @@ public sealed class EquipmentQueries(MarsDbContext db, TimeProvider time)
         var summary = await Summaries(account).SingleOrDefaultAsync(row => row.Id == id, cancellation);
         if (summary is null)
             return null;
+        var mayCreateRepair = RepairAccess.CanCreate(account) && query.Tab == "repairs";
+        var mayPlan = false;
+        var confirmed = (mayCreateRepair || mayPlan) && repairQueries.ConfirmedSelection(account, machine) &&
+            await repairQueries.HasProofAsync(machine, cancellation);
         var page = new EquipmentDetailPage(basePath, back, machine, query)
         {
             CanEdit = EquipmentAccess.CanEdit(account), CanChangeMode = account.IsGlobal,
+            CanCreateRepair = mayCreateRepair && confirmed,
+            CanPlanMaintenance = mayPlan && confirmed,
             Badge = summary.Badge, SiteName = summary.Site, HasRepair = summary.HasRepair,
             HasMaintenance = summary.HasMaintenance, OpenRepairs = summary.OpenRepairs
         };

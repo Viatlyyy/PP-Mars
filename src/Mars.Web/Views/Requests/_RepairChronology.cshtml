@@ -1,0 +1,158 @@
+@using Microsoft.AspNetCore.WebUtilities
+@model RepairDetailPage
+@{
+    var workflow = Model.Workflow;
+    var showEpisodes = workflow.Tab == "episodes";
+    var icons = Url.Content("~/img/icons.svg");
+    var root = Url.Content("~/requests");
+    string SectionUrl(string tab, int? historyPage = null, int? episodePage = null, int? waitPage = null) =>
+        QueryHelpers.AddQueryString($"{root}/{Model.Row.Id}", new Dictionary<string, string?>
+        {
+            ["returnUrl"] = Model.Back, ["tab"] = tab,
+            ["historyPage"] = $"{historyPage ?? Model.HistoryPage}", ["episodePage"] = $"{episodePage ?? workflow.EpisodePage}",
+            ["historyAnchor"] = Model.HistoryAnchor.ToString(),
+            ["beforeComment"] = Model.Discussion?.BeforeComment?.ToString(), ["afterComment"] = Model.Discussion?.AfterComment?.ToString(),
+            ["resultPage"] = Model.Discussion?.ResultPage > 1 ? Model.Discussion.ResultPage.ToString() : null,
+            ["waitPage"] = (waitPage ?? (episodePage.HasValue ? 1 : workflow.WaitPage)) is > 1 and var wait ? $"{wait}" : null
+        }) + "#repair-history";
+    string EventIcon(string kind) => kind switch
+    {
+        "AssignmentChanged" => "user", "DeadlineChanged" or "DeadlineSet" or "DeadlineClosed" => "calendar",
+        "EpisodeStarted" or "WaitingFinished" => "check", "WaitingStarted" => "calendar", _ => "file"
+    };
+}
+<section class="request-card repair-chronology" id="repair-history" aria-labelledby="request-history-title">
+    <h2 id="request-history-title" class="visually-hidden">Ход ремонта</h2>
+    <nav class="repair-card-tabs" aria-label="Разделы хода ремонта">
+        <a href="@SectionUrl("comments")">Комментарии</a>
+        <a href="@SectionUrl("history")" aria-current="@(showEpisodes ? null : "page")">История</a>
+        <a href="@SectionUrl("episodes")" aria-current="@(showEpisodes ? "page" : null)">Выполненные работы</a>
+        <a href="@SectionUrl("results")">Результаты</a>
+    </nav>
+    @if (showEpisodes)
+    {
+        <div class="repair-tab-content repair-episodes" data-repair-tab="episodes">
+            @if (workflow.SelectedEpisode is not { } episode)
+            {
+                <p class="request-muted">Ремонтные эпизоды пока не начаты.</p>
+            }
+            else
+            {
+                <article aria-labelledby="repair-episode-heading">
+                    <div class="repair-section-heading">
+                        <h3 id="repair-episode-heading">Эпизод № @episode.Number</h3>
+                        <span class="request-pill @(episode.Finished is null ? "request-status-inprogress" : "request-status-closed")">@EpisodeOutcome(episode)</span>
+                    </div>
+                    <dl class="repair-event-meta">
+                        <div><dt>Начало</dt><dd>@EquipmentText.Moment(episode.Started)</dd></div>
+                        @if (episode.Finished is { } end)
+                        { <div><dt>Окончание</dt><dd>@EquipmentText.Moment(end)</dd></div> }
+                    </dl>
+                    <h4>Назначения</h4>
+                    @if (episode.Assignments.Count == 0) { <p class="request-muted">Нет сведений о назначениях.</p> }
+                    else { <ol class="repair-names">@foreach (var person in episode.Assignments) { <li>@person</li> }</ol> }
+                    <h4>Участники</h4>
+                    @if (episode.Participants.Count == 0) { <p class="request-muted">Нет сведений об участниках.</p> }
+                    else { <ul class="repair-names">@foreach (var person in episode.Participants) { <li>@person</li> }</ul> }
+                    <h4>Периоды ожидания</h4>
+                    @if (episode.Periods.Count == 0) { <p class="request-muted">Периодов ожидания не было.</p> }
+                    else
+                    {
+                        <ol class="repair-wait-periods">
+                            @foreach (var period in episode.Periods)
+                            {
+                                <li>
+                                    <strong>@RepairWorkflowText.Waiting(period.Reason)</strong>
+                                    <dl class="repair-event-meta">
+                                        <div><dt>Начало</dt><dd>@EquipmentText.Moment(period.Started)</dd></div>
+                                        <div><dt>Окончание</dt><dd>@(period.Finished is { } closedAt ? EquipmentText.Moment(closedAt) : "Ожидание продолжается")</dd></div>
+                                        <div><dt>Длительность</dt><dd>@RepairWorkflowText.Duration(period.Duration)</dd></div>
+                                        @if (period.Explanation is { } explanation) { <div><dt>Пояснение</dt><dd>@explanation</dd></div> }
+                                    </dl>
+                                </li>
+                            }
+                        </ol>
+                        @if (episode.WaitPages > 1)
+                        {
+                            <nav class="request-side-actions repair-pagination" aria-label="Страницы периодов ожидания">
+                                @if (workflow.WaitPage > 1) { <a class="button button--outline" href="@SectionUrl("episodes", waitPage: workflow.WaitPage - 1)">Новые периоды</a> }
+                                <span>Страница @workflow.WaitPage из @episode.WaitPages</span>
+                                @if (workflow.WaitPage < episode.WaitPages) { <a class="button button--outline" href="@SectionUrl("episodes", waitPage: workflow.WaitPage + 1)">Ранние периоды</a> }
+                            </nav>
+                        }
+                    }
+                </article>
+            }
+            @if (workflow.EpisodePages > 1)
+            {
+                <nav class="request-side-actions repair-pagination" aria-label="Страницы эпизодов">
+                    @if (workflow.EpisodePage > 1) { <a class="button button--outline" href="@SectionUrl("episodes", episodePage: workflow.EpisodePage - 1)">Новее</a> }
+                    <span>Страница @workflow.EpisodePage из @workflow.EpisodePages</span>
+                    @if (workflow.EpisodePage < workflow.EpisodePages) { <a class="button button--outline" href="@SectionUrl("episodes", episodePage: workflow.EpisodePage + 1)">Ранее</a> }
+                </nav>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="request-history repair-tab-content" data-repair-tab="history">
+            @if (Model.History.Count == 0) { <p class="request-muted">Событий пока нет.</p> }
+            else
+            {
+                <ol class="repair-timeline">
+                    @foreach (var entry in Model.History)
+                    {
+                        <li>
+                            <span class="request-event-icon" aria-hidden="true"><svg class="icon" focusable="false"><use href="@(icons)#@EventIcon(entry.Kind)"></use></svg></span>
+                            <div>
+                                <strong>@(entry.Title ?? (entry.Kind == "Created" ? "Заявка создана" : "Событие заявки"))</strong>
+                                <small class="repair-event-subtitle">
+                                    @(entry.Actor ?? "Система") · <time datetime="@entry.Occurred.ToString("O")">@EquipmentText.Moment(entry.Occurred)</time>
+                                    @if (entry.Episode is { } episode) { <span> · Эпизод № @episode</span> }
+                                </small>
+                                @if (entry.Changes.Count > 0)
+                                {
+                                    <dl class="repair-event-changes">
+                                        @foreach (var change in entry.Changes)
+                                        {
+                                            <div>
+                                                <dt>@change.Label</dt>
+                                                <dd><div><span>Было</span> @(change.Before ?? "—")</div><div><span>Стало</span> @(change.After ?? "—")</div></dd>
+                                            </div>
+                                        }
+                                    </dl>
+                                }
+                                @if (entry.Actual is not null || entry.FileName is not null || entry.Reason is not null ||
+                                    entry.ActingReason is not null || entry.DifferenceReason is not null || entry.Note is not null)
+                                {
+                                    <dl class="repair-event-meta">
+                                        @if (entry.Actual is not null) { <div><dt>Фактический исполнитель</dt><dd>@entry.Actual</dd></div> }
+                                        @if (entry.FileName is not null) { <div><dt>Вложение</dt><dd>@entry.FileName</dd></div> }
+                                        @if (entry.Reason is not null) { <div><dt>Причина</dt><dd>@entry.Reason</dd></div> }
+                                        @if (entry.ActingReason is not null) { <div><dt>Причина действия за исполнителя</dt><dd>@entry.ActingReason</dd></div> }
+                                        @if (entry.DifferenceReason is not null) { <div><dt>Причина выбора другого исполнителя</dt><dd>@entry.DifferenceReason</dd></div> }
+                                        @if (entry.Note is not null) { <div><dt>Примечание</dt><dd>@entry.Note</dd></div> }
+                                    </dl>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ol>
+            }
+            @if (Model.HistoryPages > 1)
+            {
+                <nav class="request-side-actions repair-pagination" aria-label="Страницы истории">
+                    @if (Model.HistoryPage > 1) { <a class="button button--outline" href="@SectionUrl("history", Model.HistoryPage - 1)">Новее</a> }
+                    <span>Страница @Model.HistoryPage из @Model.HistoryPages</span>
+                    @if (Model.HistoryPage < Model.HistoryPages) { <a class="button button--outline" href="@SectionUrl("history", Model.HistoryPage + 1)">Ранее</a> }
+                </nav>
+            }
+        </div>
+    }
+</section>
+@functions {
+    private static string EpisodeOutcome(RepairEpisode episode) => episode.Finished is null ? "Открыт" : episode.Outcome switch
+    {
+        "Cancelled" => "Отменён", "Completed" => "Завершён", _ => "Закрыт"
+    };
+}

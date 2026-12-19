@@ -21,6 +21,10 @@
                 <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>Создать заявку
             </a>
         }
+        @if (Model.Repairs.Count > 0)
+        {
+            <a class="equipment-link" href="@(new RepairQuery { EquipmentId = Model.Machine.Id }.Url(requestRoot))">Открыть реестр заявок оборудования</a>
+        }
         @if (Model.Repairs.Count > 0 || filtered)
         {
             <details class="equipment-details" open="@filtered">
@@ -70,7 +74,7 @@
                             RepairStatus.InProgress or RepairStatus.Waiting => "repair", RepairStatus.Completed or RepairStatus.Closed => "complete", _ => "archived"
                         };
                         <tr>
-                            <td>@repair.Number</td><td>@repair.Subject</td>
+                            <td><a class="equipment-inventory" href="@QueryHelpers.AddQueryString($"{requestRoot}/{repair.Id}", "returnUrl", contextUrl)">@repair.Number</a></td><td>@repair.Subject</td>
                             <td>@EquipmentText.Moment(repair.CreatedAt)</td>
                             <td><span class="equipment-badge equipment-badge--@color">@EquipmentText.Repair(repair.Status)</span></td>
                             <td>@(repair.Assignee ?? "—")</td><td>@EquipmentText.Moment(repair.LastResultAt)</td>
