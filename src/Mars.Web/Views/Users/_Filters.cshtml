@@ -1,0 +1,74 @@
+@model AdminPage
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var searchLabel = Model.IsUsers ? "Имя или логин" : "Код или название";
+    var selectedRoles = Model.Query.Roles.Length;
+    var selectedSites = Model.Query.Sites.Length;
+}
+<form class="admin-filters" action="@Model.Path" method="get" role="search" aria-label="Поиск и фильтры" data-admin-filters>
+    <label class="admin-search">
+        <svg class="icon" aria-hidden="true"><use href="@(icons)#search"></use></svg>
+        <span class="visually-hidden">@searchLabel</span>
+        <input type="search" name="q" value="@Model.Query.Q" maxlength="100" placeholder="@searchLabel" />
+    </label>
+    @if (Model.IsUsers)
+    {
+        <details class="admin-options">
+            <summary class="admin-select">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#filter"></use></svg>
+                Роль<span class="admin-option-count" data-option-count>@(selectedRoles == 0 ? "" : $" ({selectedRoles})")</span>
+                <svg class="icon admin-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+            </summary>
+            <fieldset class="admin-options-menu">
+                <legend class="visually-hidden">Роль</legend>
+                @foreach (var role in AdminRoles.Names)
+                {
+                    <label class="admin-check"><input type="checkbox" name="roles" value="@role.Key" checked="@Model.Query.Roles.Contains(role.Key)" /> @role.Value</label>
+                }
+            </fieldset>
+        </details>
+        <details class="admin-options">
+            <summary class="admin-select">
+                Участок<span class="admin-option-count" data-option-count>@(selectedSites == 0 ? "" : $" ({selectedSites})")</span>
+                <svg class="icon admin-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+            </summary>
+            <fieldset class="admin-options-menu">
+                <legend class="visually-hidden">Участок</legend>
+                @if (Model.SiteOptions.Count == 0)
+                {
+                    <p>Участков пока нет.</p>
+                }
+                @foreach (var site in Model.SiteOptions)
+                {
+                    <label class="admin-check">
+                        <input type="checkbox" name="sites" value="@site.Id" checked="@Model.Query.Sites.Contains(site.Id)" />
+                        @(site.IsActive ? site.Name : $"{site.Name} (отключён)")
+                    </label>
+                }
+            </fieldset>
+        </details>
+    }
+    <label class="admin-native-select">
+        <span class="visually-hidden">Активность</span>
+        <select name="active">
+            <option value="" selected="@(Model.Query.Active is null)">Активность</option>
+            <option value="true" selected="@(Model.Query.Active == true)">Активные</option>
+            <option value="false" selected="@(Model.Query.Active == false)">Отключённые</option>
+        </select>
+        <svg class="icon admin-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+    </label>
+    <div class="admin-filter-actions">
+        <label class="admin-native-select">
+            <span class="visually-hidden">Строк на странице</span>
+            <select name="size">
+                @foreach (var size in new[] { 10, 25, 50 })
+                {
+                    <option value="@size" selected="@(Model.Query.Size == size)">@size строк</option>
+                }
+            </select>
+            <svg class="icon admin-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+        </label>
+        <button class="button button--outline" type="submit">Применить</button>
+        <a class="admin-reset" data-admin-list-link href="@Model.Path">Сбросить</a>
+    </div>
+</form>

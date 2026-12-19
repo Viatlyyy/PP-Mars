@@ -1,0 +1,107 @@
+@model EquipmentListPage
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var filtered = !string.IsNullOrEmpty(Model.Query.Q) || Model.Query.SiteId.HasValue || Model.Query.Status.HasValue || Model.Query.Attention;
+}
+<div class="equipment-result-content" data-equipment-fragment data-list-url="@Model.Url()" data-create-url="@Model.Url("new")" data-total="@Model.Total">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="equipment-empty" tabindex="-1">
+            <strong>@(filtered ? "По выбранным условиям ничего не найдено" : Model.References ? "Справочных упоминаний пока нет" : Model.Query.Archived ? "Архив пока пуст" : "Доступных паспортов пока нет")</strong>
+            @if (filtered)
+            {
+                <span>Измените условия поиска или <a class="equipment-link" href="@Model.Path" data-equipment-list-link>сбросьте фильтры</a>.</span>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="equipment-table-scroll" role="region" aria-label="Таблица оборудования" tabindex="0">
+            <table class="equipment-table equipment-table--registry">
+                <thead>
+                    <tr>
+                        <th scope="col">Инв. номер</th>
+                        <th scope="col">Оборудование</th>
+                        <th scope="col">Участок</th>
+                        <th scope="col">@(Model.References ? "Статус проверки" : "Состояние")</th>
+                        @if (!Model.References)
+                        {
+                            <th scope="col">Открытые заявки</th>
+                            <th scope="col">Ближайшее ТО</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr data-equipment-row>
+                            <td>
+                                @if (row.InventoryNumber is not null)
+                                {
+                                    <span class="equipment-inventory">@row.InventoryNumber</span>
+                                }
+                                else
+                                {
+                                    <span class="equipment-muted">@EquipmentText.Unknown</span>
+                                }
+                            </td>
+                            <td>
+                                <a class="equipment-record" href="@Model.Detail(row.Id)">
+                                    <svg class="icon" aria-hidden="true"><use href="@(icons)#machine"></use></svg>
+                                    <span>@row.Name @if (row.Model is not null) { <small>@row.Model</small> }</span>
+                                </a>
+                            </td>
+                            <td>@(row.Site ?? EquipmentText.Unknown)</td>
+                            <td><span class="equipment-badge equipment-badge--@row.Badge.ToString().ToLowerInvariant()">@EquipmentText.Badge(row.Badge)</span></td>
+                            @if (!Model.References)
+                            {
+                                <td>
+                                    <a class="equipment-link" href="@(new RepairQuery
+                                    {
+                                        EquipmentId = row.Id, Status = Mars.Web.EquipmentRegistry.EquipmentQueries.OpenRepairs
+                                    }.Url(Url.Content("~/requests")))" aria-label="Открытые заявки по паспорту @row.InventoryNumber, всего @row.OpenRepairs">@row.OpenRepairs</a>
+                                </td>
+                                <td>
+                                    @if (row.NearestMaintenanceAt is { } at)
+                                    {
+                                        <a class="equipment-link" href="@Url.Content("~/maintenance")?view=list&amp;period=all&amp;status=Scheduled&amp;status=InProgress&amp;equipmentId=@row.Id">@EquipmentText.Moment(at)</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="equipment-muted">—</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <div class="equipment-list-footer">
+        @if (Model.Total > 0)
+        {
+            <span class="equipment-list-hint">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#info"></use></svg>
+                Выберите оборудование для просмотра паспорта и истории
+            </span>
+        }
+        <div class="equipment-paging">
+            <span class="equipment-amount">Всего <strong>@Model.Total</strong></span>
+            @if (Model.Pages > 1)
+            {
+                <nav class="equipment-paging" aria-label="Страницы реестра">
+                    @if (Model.Query.Page > 1)
+                    {
+                        <a class="button button--outline" href="@Model.Url(page: Model.Query.Page - 1)" aria-label="Предыдущая страница" data-equipment-list-link>←</a>
+                    }
+                    <span>Страница @Model.Query.Page из @Model.Pages</span>
+                    @if (Model.Query.Page < Model.Pages)
+                    {
+                        <a class="button button--outline" href="@Model.Url(page: Model.Query.Page + 1)" aria-label="Следующая страница" data-equipment-list-link>→</a>
+                    }
+                </nav>
+            }
+        </div>
+    </div>
+</div>

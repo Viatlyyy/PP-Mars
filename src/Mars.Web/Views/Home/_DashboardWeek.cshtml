@@ -1,0 +1,59 @@
+@using System.Globalization
+@model IReadOnlyList<DashboardDay>
+@{
+    var ru = CultureInfo.GetCultureInfo("ru-RU");
+    var ceiling = Math.Max(1L, Model.Select(item => Math.Max(item.Created, item.Completed)).DefaultIfEmpty().Max());
+}
+<section class="dashboard-panel dashboard-week" data-dashboard-week aria-labelledby="dashboard-week-title">
+    <header class="dashboard-panel-heading">
+        <div><h2 id="dashboard-week-title">Заявки за неделю</h2><p>Последние 7 календарных дней · Москва</p></div>
+    </header>
+    @if (Model.All(day => day.Created == 0 && day.Completed == 0))
+    {
+        <p class="dashboard-week-empty">За эту неделю не зарегистрировано заявок и передач результата.</p>
+    }
+    else
+    {
+        <div class="dashboard-week-graph" role="group" aria-label="Созданные заявки и переданные результаты">
+            @foreach (var day in Model)
+            {
+                var dayLabel = day.Date.ToString("ddd", ru);
+                var hint = $"{day.Date.ToString("d MMMM", ru)}. Создано: {day.Created}, передано результатов: {day.Completed}.";
+                <div class="dashboard-week-slot" tabindex="0" aria-label="@hint">
+                    <div class="dashboard-week-bars" aria-hidden="true">
+                        @foreach (var bar in new[] { (Value: day.Created, Tone: "created"), (Value: day.Completed, Tone: "completed") })
+                        {
+                            <div class="dashboard-week-bar-slot">
+                                @if (bar.Value > 0)
+                                {
+                                    var height = 94m * bar.Value / ceiling;
+                                    <svg class="dashboard-week-bar dashboard-week-bar--@bar.Tone" viewBox="0 0 32 100" preserveAspectRatio="none">
+                                        <rect x="2" y="@((100 - height).ToString(CultureInfo.InvariantCulture))" width="28"
+                                              height="@height.ToString(CultureInfo.InvariantCulture)" rx="2" />
+                                    </svg>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <time datetime="@day.Date.ToString("yyyy-MM-dd")">@dayLabel</time>
+                    <span class="dashboard-week-tooltip" aria-hidden="true">@hint</span>
+                </div>
+            }
+        </div>
+        <p class="dashboard-week-legend"><span>Создано заявок</span><span>Передано результатов</span></p>
+    }
+    <details class="dashboard-week-details">
+        <summary>Значения по дням</summary>
+        <table class="dashboard-table">
+            <thead><tr><th scope="col">Дата</th><th scope="col">Создано</th><th scope="col">Передано результатов</th></tr></thead>
+            <tbody>
+                @foreach (var day in Model)
+                {
+                    <tr data-week-date="@day.Date.ToString("yyyy-MM-dd")" data-created="@day.Created" data-completed="@day.Completed">
+                        <th scope="row">@day.Date.ToString("d MMMM", ru)</th><td>@day.Created</td><td>@day.Completed</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </details>
+</section>

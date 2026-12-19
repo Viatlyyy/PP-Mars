@@ -1,0 +1,99 @@
+.maintenance-planning-surface {
+    max-inline-size: 58rem;
+    padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.maintenance .maintenance-plan-fields {
+    min-inline-size: 0;
+    display: grid;
+    gap: .75rem;
+    margin: 0;
+    padding: 1rem 0 0;
+    border: 0;
+    border-block-start: 1px solid var(--border, #ced5e0);
+}
+
+.maintenance-plan-fields > legend {
+    padding: 0 .45rem 0 0;
+    font-weight: 700;
+}
+
+.maintenance-plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+
+.maintenance-form-reference {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .65rem;
+    margin: 0;
+}
+
+.maintenance-form-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: .55rem;
+}
+
+.maintenance-form-inline > input,
+.maintenance-form-inline > select {
+    flex: 1 1 15rem;
+    min-inline-size: 0;
+}
+
+.maintenance-edit-items {
+    display: grid;
+    gap: .6rem;
+    margin: 0;
+    padding-inline-start: 1.7rem;
+}
+
+.maintenance-edit-item input {
+    width: calc(100% - 9rem);
+    vertical-align: middle;
+}
+
+.maintenance-edit-item-actions {
+    display: inline-flex;
+    gap: .25rem;
+    vertical-align: middle;
+}
+
+.maintenance-edit-item-actions .button {
+    min-width: 2rem;
+    min-height: 2.15rem;
+    padding: .3rem;
+}
+
+.maintenance-edit-item-actions .icon {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.maintenance-item-up .icon { transform: rotate(180deg); }
+
+.maintenance-template-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .65rem;
+    margin-block-end: 1rem;
+}
+
+.maintenance-template-controls > .maintenance-form-group {
+    flex: 1 1 12rem;
+}
+
+.maintenance-archive {
+    margin-block-start: 1.35rem;
+}
+
+@media (max-width: 640px) {
+    .maintenance-edit-item input { width: 100%; }
+    .maintenance-edit-item-actions { margin-block-start: .4rem; }
+}

@@ -1,0 +1,40 @@
+@model MaintenanceActionView
+@{
+    var card = Model.Card;
+    var error = Model.Error;
+    string? Value(string name) => error?.Values.GetValueOrDefault(name);
+    var key = Guid.TryParse(Value("CommandId"), out var command) && command != Guid.Empty ? command : Guid.NewGuid();
+    var version = Value("Version") ?? card.Task.Version.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+@Html.AntiForgeryToken()
+<input type="hidden" name="CommandId" value="@key" />
+<input type="hidden" name="Version" value="@version" />
+<input type="hidden" name="ReturnUrl" value="@card.ReturnUrl" />
+@if (card.BeforeComment is { } before) { <input type="hidden" name="beforeComment" value="@before" /> }
+@if (card.AfterComment is { } after) { <input type="hidden" name="afterComment" value="@after" /> }
+<input type="hidden" name="historyPage" value="@card.HistoryPage" />
+@if (card.Discussion?.FilePage is > 1) { <input type="hidden" name="filePage" value="@card.Discussion.FilePage" /> }
+@if (Model.WithActing && card.IsCoordinator)
+{
+    <fieldset class="maintenance-form-group">
+        <legend>Фактическое выполнение</legend>
+        <label>
+            <span>Фактический исполнитель</span>
+            <select name="ActualAssigneeId">
+                @if (card.Task.AssigneeId == card.ActorId) { <option value="">Выполняю самостоятельно</option> }
+                @foreach (var person in card.ActingPeople)
+                {
+                    <option value="@person.Id" selected="@(Value("ActualAssigneeId") == person.Id.ToString())">@person.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            <span>Причина делегирования</span>
+            <textarea name="ActingReason" rows="2" maxlength="2000">@Value("ActingReason")</textarea>
+        </label>
+        <label>
+            <span>Причина отличия от назначенного исполнителя</span>
+            <textarea name="DifferenceReason" rows="2" maxlength="2000">@Value("DifferenceReason")</textarea>
+        </label>
+    </fieldset>
+}

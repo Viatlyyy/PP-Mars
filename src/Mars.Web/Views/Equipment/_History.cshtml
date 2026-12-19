@@ -1,0 +1,33 @@
+@model EquipmentDetailPage
+<section class="equipment-card" aria-labelledby="equipment-history-title">
+    <h2 id="equipment-history-title">История паспорта</h2>
+    @if (Model.History.Count == 0)
+    {
+        <p class="equipment-muted">В истории паспорта пока нет записей.</p>
+    }
+    else
+    {
+        <ol class="equipment-history">
+            @foreach (var entry in Model.History)
+            {
+                <li>
+                    <h3>@entry.Action</h3>
+                    <p class="equipment-muted">@EquipmentText.Moment(entry.At) @if (entry.ActorName is not null) { <text>· @entry.ActorName</text> }</p>
+                    @if (entry.Reason is not null) { <p><strong>Причина</strong> — @entry.Reason</p> }
+                    @if (entry.Previous.Length > 0 || entry.Next.Length > 0)
+                    {
+                        <dl class="equipment-properties">
+                        @foreach (var label in entry.Previous.Select(x => x.Name).Union(entry.Next.Select(x => x.Name)))
+                        {
+                            var before = entry.Previous.FirstOrDefault(item => item.Name == label)?.Value;
+                            var after = entry.Next.FirstOrDefault(item => item.Name == label)?.Value;
+                            <div><dt>@label</dt><dd>@if (before is not null) { <text>@before → </text> }@(after ?? "—")</dd></div>
+                        }
+                        </dl>
+                    }
+                </li>
+            }
+        </ol>
+        <partial name="_DetailPaging.cshtml" model="Model" />
+    }
+</section>

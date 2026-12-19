@@ -1,0 +1,12 @@
+@model IReadOnlyList<RepairFile>
+@{ var root = Url.Content("~/files"); }
+@foreach (var file in Model)
+{
+    <div class="request-attachment repair-event-file">
+        @if (file.MediaType is "image/png" or "image/jpeg")
+        { <a href="@root/@file.Id/preview" target="_blank" rel="noopener" aria-label="Предпросмотр @file.Name"><img src="@root/@file.Id/thumbnail" alt="" loading="lazy" /></a> }
+        else { <span class="request-file-icon">PDF</span> }
+        <div class="request-attachment-name"><strong>@file.Name</strong><small>@RepairText.FileSize(file.Size)</small></div>
+        <a class="button button--outline request-file-action" href="@root/@file.Id/download" aria-label="Скачать @file.Name">Скачать</a>
+    </div>
+}

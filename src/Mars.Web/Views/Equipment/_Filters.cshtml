@@ -1,0 +1,61 @@
+@model EquipmentListPage
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var search = "Название или инвентарный номер";
+}
+<form class="equipment-card equipment-filters @(Model.References ? "equipment-filters--reference" : "")"
+      method="get" action="@Model.Path" role="search" aria-label="Поиск и фильтры" data-equipment-filters>
+    <label class="equipment-search">
+        <svg class="icon" aria-hidden="true"><use href="@(icons)#search"></use></svg>
+        <span class="visually-hidden">Поиск по названию, инвентарному номеру, модели или серийному номеру</span>
+        <input class="form-input" type="search" name="q" value="@Model.Query.Q" maxlength="100" placeholder="@search" />
+    </label>
+    @if (!Model.References)
+    {
+        <label>
+            <span>Участок</span>
+            <select class="form-input" name="siteId">
+                <option value="">Все участки</option>
+                @foreach (var site in Model.Sites)
+                {
+                    <option value="@site.Id" selected="@(site.Id == Model.Query.SiteId)">@site.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            <span>Состояние</span>
+            <select class="form-input" name="status" disabled="@Model.Query.Archived">
+                <option value="">Все состояния</option>
+                @foreach (var state in Enum.GetValues<EquipmentBadge>().Where(state => state is not EquipmentBadge.Archived and not EquipmentBadge.Reference))
+                {
+                    <option value="@state" selected="@(state == Model.Query.Status)">@EquipmentText.Badge(state)</option>
+                }
+            </select>
+        </label>
+        <label class="equipment-switch">
+            <input type="checkbox" name="attention" role="switch" value="true" checked="@Model.Query.Attention" disabled="@Model.Query.Archived" />
+            <span>Требует внимания</span>
+        </label>
+    }
+    <div class="equipment-filter-actions">
+        @if (!Model.References)
+        {
+            <label class="equipment-filter-option"><input type="checkbox" name="archived" value="true" checked="@Model.Query.Archived" /> Архив</label>
+        }
+        <label>
+            <span class="visually-hidden">Строк на странице</span>
+            <select class="form-input" name="size">
+                @foreach (var size in new[] { 10, 25, 50 })
+                {
+                    <option value="@size" selected="@(size == Model.Query.Size)">@size строк</option>
+                }
+            </select>
+        </label>
+        @if (Model.Query.Sort is not null)
+        {
+            <input type="hidden" name="sort" value="@Model.Query.Sort" />
+        }
+        <button type="submit" class="button button--outline">Применить</button>
+        <a class="equipment-link" href="@Model.Path" data-equipment-list-link>Сбросить</a>
+    </div>
+</form>

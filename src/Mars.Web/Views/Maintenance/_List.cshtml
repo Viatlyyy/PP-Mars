@@ -1,0 +1,87 @@
+@using Mars.Web.MaintenanceRegistry
+@using Mars.Web.EquipmentRegistry
+@model MaintenancePage
+@{
+    var filter = Model.Filter;
+    var current = MaintenanceNavigation.Index(Context, filter);
+    string PageLink(int page) => MaintenanceNavigation.Index(Context, filter with { Page = page });
+    string SortLink(string sort) => MaintenanceNavigation.Index(Context, filter with { Sort = sort, Page = 1 });
+}
+<section class="maintenance-surface maintenance-list" aria-labelledby="maintenance-list-title">
+    <div class="maintenance-calendar-head">
+        <h2 id="maintenance-list-title" tabindex="-1" data-maint-focus>
+            @(filter.Day?.ToString("d MMMM yyyy", MaintenanceFilter.Russian) ?? (filter.Period == "all" ? "Все периоды" : filter.MonthTitle))
+        </h2>
+        @if (filter.Day is not null)
+        {
+            <a class="button button--outline" href="@MaintenanceNavigation.Index(Context, filter with { View = "calendar", Page = 1, History = false })"
+               data-maint-nav data-maint-key="back-to-day">К календарю</a>
+            <a class="button button--outline" href="@MaintenanceNavigation.Index(Context, filter with { Day = null, Page = 1 })"
+               data-maint-nav data-maint-key="whole-month">Весь месяц</a>
+        }
+        else if (filter.Period != "all")
+        {
+            @if (filter.Start != DateOnly.MinValue)
+            {
+                <a class="button button--outline" data-maint-nav data-maint-key="previous-month"
+                   href="@MaintenanceNavigation.Index(Context, filter with { Month = MaintenanceFilter.MonthKey(filter.Start.AddMonths(-1)), Page = 1 })">Предыдущий месяц</a>
+            }
+            @if (filter.Start.Year != 9999 || filter.Start.Month != 12)
+            {
+                <a class="button button--outline" data-maint-nav data-maint-key="next-month"
+                   href="@MaintenanceNavigation.Index(Context, filter with { Month = MaintenanceFilter.MonthKey(filter.Start.AddMonths(1)), Page = 1 })">Следующий месяц</a>
+            }
+        }
+        <span class="maintenance-list-count">@Model.Count заданий · Москва</span>
+    </div>
+    @if (Model.Count == 0)
+    {
+        <p class="maintenance-empty">Нет заданий с выбранными фильтрами.</p>
+    }
+    else
+    {
+        <div class="maintenance-list-scroll" tabindex="0" role="region" aria-label="Список заданий">
+            <table class="maintenance-table">
+                <thead>
+                    <tr>
+                        <th scope="col" aria-sort="@(filter.Sort == "newest" ? "descending" : filter.Sort == "start" ? "ascending" : null)">
+                            <a data-maint-nav data-maint-key="sort-start" href="@SortLink(filter.Sort == "start" ? "newest" : "start")">Плановое время</a>
+                        </th>
+                        <th scope="col">Оборудование</th>
+                        <th scope="col" aria-sort="@(filter.Sort == "title" ? "ascending" : null)">
+                            <a data-maint-nav data-maint-key="sort-title" href="@SortLink("title")">Задание</a>
+                        </th>
+                        <th scope="col">Участок</th>
+                        <th scope="col">Исполнитель</th>
+                        <th scope="col">Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr data-task-id="@row.Id">
+                            <td>@EquipmentText.Moment(row.StartAt)<br /><small>до @EquipmentText.Moment(row.EndAt)</small></td>
+                            <td>@row.Equipment @if (row.Inventory is not null) { <br /><small>@row.Inventory</small> }</td>
+                            <td><a data-maint-nav data-maint-key="task-@row.Id" href="@MaintenanceNavigation.Detail(Context, row.Id, current)">@row.Title</a><br /><small>ТО №@row.Id</small></td>
+                            <td>@row.Site</td>
+                            <td>@(row.Assignee ?? "Не назначен")</td>
+                            <td>
+                                <span class="maintenance-status maintenance-status--@row.Status.ToString().ToLowerInvariant()">@MaintenanceText.Status(row.Status)</span>
+                                @if (row.Overdue(Model.AtUtc)) { <span class="maintenance-flag">Просрочено</span> }
+                                @if (row.IsVoided) { <span class="maintenance-flag">Ошибочная запись</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.Pages > 1)
+    {
+        <nav class="maintenance-pagination" aria-label="Страницы списка">
+            @if (filter.Page > 1) { <a class="button button--outline" data-maint-nav data-maint-key="page-prev" href="@PageLink(filter.Page - 1)">Назад</a> }
+            <span>Страница @filter.Page из @Model.Pages</span>
+            @if (filter.Page < Model.Pages) { <a class="button button--outline" data-maint-nav data-maint-key="page-next" href="@PageLink(filter.Page + 1)">Далее</a> }
+        </nav>
+    }
+</section>

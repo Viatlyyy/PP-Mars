@@ -1,0 +1,135 @@
+@using Mars.Data.Model
+@using Mars.Web.MaintenanceRegistry
+@using Microsoft.AspNetCore.WebUtilities
+@model MaintenancePage
+@{
+    var filter = Model.Filter;
+    var icons = Url.Content("~/img/icons.svg");
+    var baseUrl = MaintenanceNavigation.Base(Context);
+    var list = MaintenanceNavigation.Index(Context, filter with { View = "list", Page = 1 });
+    var calendar = MaintenanceNavigation.Index(Context, filter with { View = "calendar", Page = 1, Period = "", History = false });
+    var reset = MaintenanceNavigation.Index(Context, new() { Month = filter.Month, View = filter.View });
+    var raw = Model.SubmittedQuery;
+}
+<form class="maintenance-toolbar maintenance-surface" method="get" action="@baseUrl" data-maint-filter>
+    <button type="submit" hidden></button>
+    <nav class="maintenance-tabs" aria-label="Вид плана">
+        <a href="@calendar" data-maint-nav data-maint-key="calendar-tab" aria-current="@(filter.IsCalendar ? "page" : null)">
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#calendar"></use></svg>Календарь
+        </a>
+        <a href="@list" data-maint-nav data-maint-key="list-tab" aria-current="@(!filter.IsCalendar ? "page" : null)">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3" /></svg>Список
+        </a>
+    </nav>
+    <input type="hidden" name="view" value="@filter.View" />
+    @if (Model.BadFilter != "month")
+    {
+        <input type="hidden" name="month" value="@((raw?["month"].Count == 1 ? raw["month"][0] : null) ?? filter.Month)" />
+    }
+    @if (filter.Day is { } day && !filter.IsCalendar)
+    {
+        <input type="hidden" name="day" value="@MaintenanceFilter.DayKey(day)" />
+    }
+    @if (filter.Sort != "start")
+    {
+        <input type="hidden" name="sort" value="@filter.Sort" />
+    }
+    <label class="maintenance-site">
+        <span>Участок</span>
+        <select name="siteId" data-maint-site aria-invalid="@(Model.BadFilter == "siteId" ? "true" : null)">
+            <option value="">Все участки</option>
+            @foreach (var site in Model.Options.Sites)
+            {
+                <option value="@site.Id" selected="@(filter.SiteId == site.Id)">@site.Name</option>
+            }
+        </select>
+    </label>
+    <details class="maintenance-filter-more" open="@(Model.Error is not null || filter.EquipmentId.HasValue || filter.AssigneeId.HasValue ||
+        filter.Statuses.Length != 0 || !string.IsNullOrEmpty(filter.Search) || filter.History || filter.Period == "all")">
+        <summary class="button button--outline">
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#filter"></use></svg>Фильтры
+            <svg class="icon maintenance-caret" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+        </summary>
+        <div class="maintenance-filter-fields">
+            @if (Model.BadFilter == "month")
+            {
+                <label>Месяц<input name="month" value="@raw?["month"].FirstOrDefault()" placeholder="ГГГГ-ММ" aria-invalid="true" /></label>
+            }
+            <label>
+                <span>Поиск</span>
+                <input type="search" name="q" value="@(filter.Search ?? raw?["q"].FirstOrDefault())"
+                       placeholder="Название, инвентарный номер или № ТО" data-maint-search aria-invalid="@(Model.BadFilter == "q" ? "true" : null)" />
+            </label>
+            <div class="maintenance-filter-choice">
+                <label>
+                    <span>Оборудование</span>
+                    <select name="equipmentId" aria-invalid="@(Model.BadFilter == "equipmentId" ? "true" : null)">
+                        <option value="">Всё оборудование</option>
+                        @if (Model.Options.Machine is { } machine)
+                        {
+                            <option value="@machine.Id" selected>@machine.Name</option>
+                        }
+                    </select>
+                </label>
+                <button class="button button--outline" type="submit" name="find" value="equipment"
+                        formaction="@(baseUrl + "/filter-options")" data-maint-find>Найти оборудование</button>
+            </div>
+            <div class="maintenance-filter-choice">
+                <label>
+                    <span>Исполнитель</span>
+                    <select name="assigneeId" aria-invalid="@(Model.BadFilter == "assigneeId" ? "true" : null)">
+                        <option value="">Все исполнители</option>
+                        <option value="0" selected="@(filter.AssigneeId == 0)">Без назначения</option>
+                        @if (Model.Options.Person is { } assignee)
+                        {
+                            <option value="@assignee.Id" selected>@assignee.Name</option>
+                        }
+                    </select>
+                </label>
+                <button class="button button--outline" type="submit" name="find" value="assignee"
+                        formaction="@(baseUrl + "/filter-options")" data-maint-find>Найти исполнителя</button>
+            </div>
+            @if (!filter.IsCalendar)
+            {
+                <label>
+                    <span>Период</span>
+                    <select name="period" aria-label="Период">
+                        <option value="">Выбранный месяц</option>
+                        @if (filter.Day is null)
+                        {
+                            <option value="all" selected="@(filter.Period == "all")">Все периоды</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    <span>Строк на странице</span>
+                    <select name="size">
+                        @foreach (var size in new[] { 10, 25, 50 })
+                        {
+                            <option value="@size" selected="@(size == filter.Size)">@size</option>
+                        }
+                    </select>
+                </label>
+                <label class="maintenance-check-label"><input type="checkbox" name="history" value="1" checked="@filter.History" /> Включить ошибочные записи</label>
+            }
+            <fieldset class="maintenance-filter-status">
+                <legend>Статус</legend>
+                @foreach (var status in Enum.GetValues<MaintenanceStatus>())
+                {
+                    <label class="maintenance-check-label">
+                        <input type="checkbox" name="status" value="@status" checked="@filter.Statuses.Contains(status)" />
+                        @MaintenanceText.Status(status)
+                    </label>
+                }
+            </fieldset>
+        </div>
+    </details>
+    <div class="maintenance-toolbar-actions">
+        <button type="submit" class="button button--outline">Применить</button>
+        <a href="@reset" class="maintenance-inline" data-maint-nav data-maint-key="reset">Сбросить</a>
+        @if (Model.CanPlan)
+        {
+            <a href="@QueryHelpers.AddQueryString(baseUrl + "/templates", "returnUrl", MaintenanceNavigation.Index(Context, filter))" class="maintenance-inline">Шаблоны работ</a>
+        }
+    </div>
+</form>

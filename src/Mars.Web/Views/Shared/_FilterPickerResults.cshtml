@@ -1,0 +1,40 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.WebUtilities
+@model FilterPicker
+@{
+    string PageUrl(int page) => QueryHelpers.AddQueryString(Model.ActionUrl,
+        Model.Fields.Append(new("optionSearch", Model.Input.Search))
+            .Append(new("optionPage", page.ToString(CultureInfo.InvariantCulture))));
+}
+<div class="filter-picker-results" data-filter-picker-results>
+    @if (Model.Choices.Count == 0)
+    {
+        <p data-filter-picker-focus tabindex="-1">Доступные варианты по запросу не найдены.</p>
+    }
+    else
+    {
+        <ul class="filter-picker-options" aria-label="Доступные варианты">
+            @foreach (var choice in Model.Choices)
+            {
+                <li>
+                    <a href="@choice.Url" aria-current="@(choice.Selected ? "true" : null)"
+                       data-filter-picker-option data-filter-picker-focus>@choice.Name</a>
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.Input.Page > 1 || Model.HasNext)
+    {
+        <nav class="filter-picker-pages" aria-label="Страницы вариантов">
+            @if (Model.Input.Page > 1)
+            {
+                <a class="button button--outline" href="@PageUrl(Model.Input.Page - 1)" rel="prev" data-filter-picker-page>Предыдущая</a>
+            }
+            <span>Страница @Model.Input.Page</span>
+            @if (Model.HasNext)
+            {
+                <a class="button button--outline" href="@PageUrl(Model.Input.Page + 1)" rel="next" data-filter-picker-page>Следующая</a>
+            }
+        </nav>
+    }
+</div>

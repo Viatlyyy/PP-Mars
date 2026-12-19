@@ -1,0 +1,25 @@
+@using Mars.Web.Reports
+@model ReportPage
+@{
+    Layout = "_OverviewLayout";
+    ViewData["Title"] = "Отчёты";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+<div class="reports-page" data-report-page>
+    <h1 id="page-title">@(Model.Filter.Kind == ReportKind.Repairs ? "Отчёты по ремонтам" : "Отчёты по обслуживанию")</h1>
+    <partial name="_Filters" model="Model" />
+    <p class="report-alert" role="alert" data-report-error hidden></p>
+    @if (Model.Snapshot is not null && Model.Token is not null)
+    {
+        <partial name="_Snapshot" model="Model" />
+    }
+    else if (Model.Error is null)
+    {
+        <p class="report-surface report-empty">Выберите период и сформируйте отчёт.</p>
+    }
+</div>
+@section Scripts {
+    <script src="~/js/reports.js" asp-append-version="true" defer></script>
+}

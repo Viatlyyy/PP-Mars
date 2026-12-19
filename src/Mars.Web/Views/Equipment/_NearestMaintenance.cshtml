@@ -1,0 +1,45 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.WebUtilities
+@model EquipmentDetailPage
+@{
+    var maintenance = Url.Content("~/maintenance");
+    var icons = Url.Content("~/img/icons.svg");
+    var profile = Model.Path + "?tab=maintenance";
+    var equipmentId = Model.Machine.Id.ToString(CultureInfo.InvariantCulture);
+}
+<section class="equipment-card" aria-labelledby="equipment-next-maintenance" data-equipment-nearest-maintenance>
+    <h2 id="equipment-next-maintenance">Ближайшее ТО</h2>
+    @if (Model.NearestMaintenance is { } task)
+    {
+        <div class="equipment-maintenance-summary">
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#calendar"></use></svg>
+            <div>
+                <a class="equipment-link" href="@QueryHelpers.AddQueryString(maintenance+"/"+task.Id,"returnUrl",profile)">@task.Title</a>
+                <time datetime="@task.PlannedStartAt.ToString("O",CultureInfo.InvariantCulture)">@EquipmentText.Moment(task.PlannedStartAt) · Москва</time>
+                <span>@EquipmentText.Maintenance(task.Status) · @(task.Assignee ?? "Не назначен")</span>
+                @if (task.IsOverdue) { <strong class="equipment-maintenance-late">Просрочено</strong> }
+            </div>
+        </div>
+        @if (Model.NearestChecklist.Count > 0)
+        {
+            <ul class="equipment-maintenance-checklist">
+                @foreach (var entry in Model.NearestChecklist) { <li>@entry</li> }
+            </ul>
+        }
+        <a class="equipment-link" href="@maintenance?view=list&amp;period=all&amp;equipmentId=@equipmentId&amp;status=Scheduled&amp;status=InProgress">Открыть план <span aria-hidden="true">→</span></a>
+    }
+    else
+    {
+        <p>Нет доступных незавершённых заданий.</p>
+    }
+    @if (Model.CanPlanMaintenance)
+    {
+        var create = QueryHelpers.AddQueryString(maintenance + "/create", new Dictionary<string, string?>
+        {
+            ["equipmentId"] = equipmentId, ["returnUrl"] = profile
+        });
+        <a class="button button--primary" href="@create">
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>Запланировать ТО
+        </a>
+    }
+</section>

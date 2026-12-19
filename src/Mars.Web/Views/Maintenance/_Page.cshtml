@@ -1,0 +1,65 @@
+@using Mars.Web.MaintenanceRegistry
+@using Microsoft.AspNetCore.WebUtilities
+@model MaintenancePage
+@{
+    var filter = Model.Filter;
+    var baseUrl = MaintenanceNavigation.Base(Context);
+    var icons = Url.Content("~/img/icons.svg");
+    var current = MaintenanceNavigation.Index(Context, filter);
+    var plan = QueryHelpers.AddQueryString(baseUrl + "/create", "returnUrl", current);
+    if (filter.EquipmentId is { } equipment) plan = QueryHelpers.AddQueryString(plan, "equipmentId", equipment.ToString());
+    if (filter.Day is { } day) plan = QueryHelpers.AddQueryString(plan, "day", MaintenanceFilter.DayKey(day));
+}
+<div class="maintenance" data-maintenance-page data-maint-title="@(Model.Card?.Expanded == true ? Model.Card.Task.Title : "План обслуживания")">
+    <div class="maintenance-heading">
+        <h1 id="page-title" tabindex="-1">@(Model.Card?.Expanded == true ? Model.Card.Task.Title : "План обслуживания")</h1>
+        @if (Model.Card?.Expanded != true && Model.CanPlan && Model.Error is null)
+        {
+            <a class="button button--primary" href="@plan">
+                <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>Запланировать ТО
+            </a>
+        }
+    </div>
+    @if (Model.Card?.Expanded == true)
+    {
+        <partial name="_Card" model="Model" />
+    }
+    else
+    {
+        <partial name="_Filters" model="Model" />
+        @if (Model.Error is { } error)
+        {
+            <div class="maintenance-notice maintenance-notice--error" role="alert" data-maint-focus tabindex="-1">@error</div>
+        }
+        else if (filter.IsCalendar)
+        {
+            <div class="maintenance-split @(Model.Card is null && filter.Day is null ? "maintenance-split--calendar" : null)">
+                <partial name="_Calendar" model="Model" />
+                @if (Model.Card is not null)
+                {
+                    <partial name="_Card" model="Model" />
+                }
+                else if (filter.Day is { } selected)
+                {
+                    <aside class="maintenance-surface maintenance-summary" aria-labelledby="maintenance-day-title">
+                        <h2 id="maintenance-day-title" tabindex="-1" data-maint-focus>@selected.ToString("d MMMM", MaintenanceFilter.Russian)</h2>
+                        <p class="maintenance-empty">На этот день нет заданий с выбранными фильтрами.</p>
+                        @if (Model.CanPlan)
+                        {
+                            <a class="button button--primary" href="@plan">Запланировать ТО</a>
+                        }
+                    </aside>
+                }
+            </div>
+        }
+        else
+        {
+            <partial name="_List" model="Model" />
+        }
+    }
+    <div class="maintenance-network" role="status" aria-live="polite" data-maint-network hidden>
+        <span class="maintenance-spinner" data-maint-spinner aria-hidden="true"></span>
+        <span data-maint-message></span>
+        <button class="button button--outline" type="button" data-maint-retry hidden>Повторить</button>
+    </div>
+</div>

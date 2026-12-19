@@ -1,0 +1,109 @@
+@using Microsoft.AspNetCore.WebUtilities
+@model RepairListPage
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var root = Url.Content("~/requests");
+    var equipment = Url.Content("~/equipment");
+    var query = Model.Query;
+    var back = query.Url(root);
+    var create = QueryHelpers.AddQueryString(root + "/create", "returnUrl", back);
+    string Sort(string key) => query.Url(root, 1, sort: query.Sort == key ? key + "-desc" : key);
+    string? Direction(string key) => query.Sort == key ? "ascending" : query.Sort == key + "-desc" ? "descending" : null;
+}
+<section class="request-card request-list" data-list-results data-list-url="@back" aria-label="Результаты поиска">
+    @if (!Model.Valid)
+    {
+        <p class="form-message form-message--error" role="alert">Проверьте значения фильтров. Начало периода должно быть не позже его окончания.</p>
+    }
+    @if (Model.Rows.Count == 0 && Model.Valid)
+    {
+        <div class="request-empty">
+            <svg class="icon" aria-hidden="true"><use href="@(icons)#tickets"></use></svg>
+            <strong>@(query.IsFiltered ? "Заявок по этим условиям нет" : "Доступных заявок пока нет")</strong>
+            @if (query.IsFiltered && query.Tab == "all")
+            { <a class="button button--outline" href="@root">Сбросить фильтры</a> }
+            else if (!query.IsFiltered && Model.CanCreate)
+            { <a class="button button--primary" href="@create">Создать заявку</a> }
+        </div>
+    }
+    else if (Model.Valid)
+    {
+        <div class="request-table-scroll" role="region" tabindex="0" aria-label="Таблица заявок на ремонт">
+            <table class="request-table">
+                <thead>
+                    <tr>
+                        <th scope="col" aria-sort="@Direction("number")"><a href="@Sort("number")">Номер</a></th>
+                        <th scope="col">Неисправность</th>
+                        <th scope="col">Оборудование</th>
+                        <th scope="col" aria-sort="@Direction("priority")"><a href="@Sort("priority")">Приоритет</a></th>
+                        <th scope="col" aria-sort="@Direction("status")"><a href="@Sort("status")">Статус</a></th>
+                        <th scope="col">Исполнитель</th>
+                        <th scope="col" aria-sort="@Direction("deadline")"><a href="@Sort("deadline")">Срок</a></th>
+                        <th scope="col" aria-sort="@Direction("created")"><a href="@Sort("created")">Создана</a></th>
+                        <th scope="col"><span class="request-visually-hidden">Действия</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    var detail = QueryHelpers.AddQueryString($"{root}/{row.Id}", "returnUrl", back);
+                    var passport = $"{equipment}/{row.EquipmentId}";
+                    <tr>
+                        <td><a class="request-number" href="@detail">@row.Number</a></td>
+                        <td class="request-subject">@row.Subject</td>
+                        <td class="request-machine-name">
+                            @if (row.Passport) { <a href="@passport">@row.EquipmentName</a> }
+                            else { @row.EquipmentName }
+                            <small>@row.InventoryNumber · @row.Site</small>
+                        </td>
+                        <td><span class="request-pill request-priority-@row.Priority.ToString().ToLowerInvariant()">@RepairText.Priority(row.Priority)</span></td>
+                        <td><span class="request-pill request-status-@row.Status.ToString().ToLowerInvariant()">@EquipmentText.Repair(row.Status)</span></td>
+                        <td>@(row.Assignee ?? (row.HasSubmittedResult ? "Не зафиксировано" : "Не назначен"))</td>
+                        <td class="@(row.Late ? "request-late" : "")">@RepairText.Date(row.DeadlineAt) @if(row.Late) { <small>Просрочена</small> }</td>
+                        <td>@EquipmentText.Moment(row.CreatedAt)</td>
+                        <td class="request-row-actions">
+                            <details class="request-disclosure request-row-menu">
+                                <summary class="button button--outline" aria-label="Действия для @row.Number">
+                                    <svg class="icon" aria-hidden="true"><use href="@(icons)#more"></use></svg>
+                                </summary>
+                                <div class="request-popover">
+                                    <a href="@detail">Открыть заявку</a>
+                                    @if (row.Passport) { <a href="@passport">Открыть оборудование</a> }
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <footer class="request-pagination">
+        <label>Показать на странице
+            <select class="form-input" name="size" form="request-size-form" data-page-size>
+                @foreach (var size in new[] { 10, 25, 50 })
+                { <option value="@size" selected="@(query.Size == size)">@size</option> }
+            </select>
+        </label>
+        <form id="request-size-form" method="get" action="@root">
+            @foreach (var pair in QueryHelpers.ParseQuery(new Uri("https://localhost" + query.Url(root, 1)).Query))
+            {
+                if (pair.Key == "size") { continue; }
+                foreach (var value in pair.Value) { <input type="hidden" name="@pair.Key" value="@value" /> }
+            }
+            <button type="submit" class="button button--outline">Показать</button>
+        </form>
+        <nav class="request-pages" aria-label="Страницы реестра">
+            @if (query.Page > 1)
+            { <a class="button button--outline" aria-label="Предыдущая страница" href="@query.Url(root, query.Page - 1)">‹</a> }
+            @for (var page = Math.Max(1, Math.Min(Model.Pages - 4, query.Page - 2)); page <= Math.Min(Model.Pages, Math.Max(5, query.Page + 2)); page++)
+            {
+                if (page == query.Page) { <span class="button button--primary" aria-current="page">@(page)</span> }
+                else { <a class="button button--outline" href="@query.Url(root, page)" aria-label="Страница @(page)">@(page)</a> }
+            }
+            @if (query.Page < Model.Pages)
+            { <a class="button button--outline" aria-label="Следующая страница" href="@query.Url(root, query.Page + 1)">›</a> }
+        </nav>
+        <span>Страница @query.Page из @Model.Pages, всего @Model.Total заявок</span>
+    </footer>
+</section>

@@ -1,0 +1,32 @@
+.filter-picker {
+    display: grid;
+    gap: 1rem;
+    min-inline-size: 0;
+    max-inline-size: 55rem;
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+}
+.filter-picker h1 { font-size: clamp(1.7rem, 3vw, 2.45rem); }
+.filter-picker-back { justify-self: start; }
+.filter-picker-search { display: grid; gap: .35rem; }
+.filter-picker-search label { color: var(--muted); font-weight: 650; }
+.filter-picker-search > div { display: flex; flex-wrap: wrap; align-items: stretch; gap: .55rem; }
+.filter-picker-search .form-input { flex: 1 1 15rem; min-inline-size: 0; inline-size: 100%; }
+.filter-picker-status { color: var(--muted); }
+.filter-picker-results { animation: message-in var(--motion-message) var(--ease) both; }
+.filter-picker-options { list-style: none; margin: 0; padding: 0; }
+.filter-picker-options li + li { border-block-start: 1px solid var(--border); }
+.filter-picker-options a {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding: .5rem .65rem;
+    color: var(--ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.filter-picker-options a[aria-current] { background: var(--amber-wash); font-weight: 650; }
+.filter-picker-options a:hover, .filter-picker-options a:focus-visible { background: var(--blue-wash); }
+.filter-picker-pages { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: center; margin-block-start: .9rem; }

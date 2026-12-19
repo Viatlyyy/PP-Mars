@@ -1,0 +1,72 @@
+@using System.Globalization
+@using Mars.Web.Reports
+@using Microsoft.AspNetCore.WebUtilities
+@model ReportPage
+@{
+    var counts = Model.Snapshot!.Counts;
+    var repairs = Model.Snapshot.Filter.Kind == ReportKind.Repairs;
+    var print = ViewData["PrintReport"] is true;
+    var icons = Url.Content("~/img/icons.svg");
+    var details = Url.Content("~/reports/") + Model.Token + "/details";
+    var cards = repairs
+        ? new[] { ("all", "Создано заявок", counts.Total, "tickets"), ("done", "Выполнено", counts.Done, "circle-check"),
+            ("overdue", "Просрочено", counts.Overdue, "warning") }
+        : new[] { ("all", "Действительные задания", counts.Total, "wrench"), ("done", "Выполнено", counts.Done, "circle-check"),
+            ("overdue", "Просрочено", counts.Overdue, "warning") };
+    var rest = repairs
+        ? new[] { ("open", "Открыто", counts.Open), ("cancelled", "Отменено", counts.Cancelled),
+            ("awaiting", "Ожидают приёмки", counts.Awaiting), ("reopened", "Повторно открытые", counts.Reopened) }
+        : new[] { ("scheduled", "Запланировано", counts.Scheduled), ("in-progress", "Выполняется", counts.InProgress),
+            ("cancelled", "Отменено", counts.Cancelled), ("voided", "Ошибочные записи", counts.Voided) };
+    string Drill(string metric) => QueryHelpers.AddQueryString(details, "metric", metric);
+}
+<dl class="report-kpis" aria-label="Основные показатели">
+    @foreach (var (metric, label, value, icon) in cards)
+    {
+        <div class="report-kpi report-surface" data-metric="@metric">
+            @if (!print)
+            {
+                <span class="report-kpi-icon"><svg class="icon" aria-hidden="true"><use href="@(icons)#@icon"></use></svg></span>
+            }
+            <dt>@label</dt>
+            <dd>
+                @if (value > 0 && !print)
+                {
+                    <a href="@Drill(metric)" aria-label="@label: @value">@value</a>
+                }
+                else
+                {
+                    @value
+                }
+            </dd>
+        </div>
+    }
+</dl>
+<dl class="report-secondary report-surface" aria-label="Дополнительные показатели">
+    @foreach (var (metric, label, value) in rest)
+    {
+        <div>
+            <dt>@label</dt>
+            <dd>
+                @if (value > 0 && !print)
+                {
+                    <a href="@Drill(metric)" aria-label="@label: @value">@value</a>
+                }
+                else
+                {
+                    @value
+                }
+            </dd>
+        </div>
+    }
+    @if (repairs)
+    {
+        <div><dt>Доля выполненных</dt>
+            <dd>@(counts.DoneShare is { } share ? share.ToString("0.0", CultureInfo.GetCultureInfo("ru-RU")) + "%" : "Нет данных")</dd>
+        </div>
+    }
+</dl>
+@if (repairs && counts.MissingResult > 0)
+{
+    <p class="report-note">В выполненных заявках без подтверждённого действительного результата (@counts.MissingResult) показатели по времени результата не рассчитаны.</p>
+}

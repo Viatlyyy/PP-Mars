@@ -1,0 +1,196 @@
+.repair-card-content { display: grid; gap: 14px; min-inline-size: 0; }
+.repair-workflow .request-detail-heading { margin-block-end: 6px; gap: .65rem 1.25rem; }
+.repair-heading-badges, .repair-section-heading, .repair-back {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+    min-inline-size: 0;
+}
+.repair-heading-badges .request-pill { border-radius: 7px; padding: .3em .8em; }
+.repair-heading-badges .request-priority-high { border: 1px solid #b82728; background: #fff6f6; }
+.repair-workflow .repair-primary { margin-inline-start: auto; }
+.repair-section-heading { justify-content: space-between; }
+.repair-section-heading h2 { min-inline-size: 0; }
+.repair-icon-button { min-inline-size: 2.4rem; min-block-size: 2.4rem; padding: .4rem; }
+.repair-workflow .request-description, .repair-workflow .request-parameters, .repair-result {
+    padding: clamp(15px, 1.55vw, 24px);
+}
+.repair-workflow .request-description-text { margin-block: .78rem 1rem !important; }
+.repair-related { padding-block-start: .55em; overflow-wrap: anywhere; }
+.repair-workflow .request-attachment { padding-block-end: 0; }
+.repair-workflow .request-back-link { margin-inline-start: 0; }
+.repair-back { gap: .65rem 1rem; }
+.repair-back > a:last-child:not(.button) { font-size: .88em; }
+.repair-result p { margin-block-start: .85rem; }
+.repair-open-message { margin-block: 0; }
+.repair-open-message:not(.form-message--error) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.repair-workflow [data-repair-open][aria-busy="true"], .repair-chronology[aria-busy="true"] .repair-tab-content { opacity: .65; }
+.repair-chronology .repair-tab-content { transition: opacity var(--motion-hover) var(--ease); }
+.repair-previous-commands { display: flex; align-items: start; flex-wrap: wrap; gap: .5em; }
+.repair-previous-commands p { inline-size: 100%; }
+
+.repair-workflow .request-parameters dl { margin-block: 1.3rem 0; gap: .68rem; }
+.repair-workflow .request-parameters dl > div { grid-template-columns: minmax(0, .83fr) minmax(0, 1.25fr); }
+.repair-workflow .request-parameters dd { align-content: center; background: #e8ecf2; }
+.repair-workflow .request-parameters dd.repair-editable-value { padding: 0; background: var(--surface); border-color: #bbc6d6; }
+.repair-editable-value a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .4em;
+    min-block-size: 42px;
+    padding: .4em .6em;
+    color: inherit;
+    border-radius: 7px;
+    text-decoration: none;
+}
+.repair-editable-value a > span { min-inline-size: 0; }
+.repair-editable-value a .icon { flex: 0 0 auto; inline-size: 1.05em; }
+.repair-editable-value a:has(.icon:first-child) { justify-content: flex-start; }
+.repair-editable-value a:hover { color: inherit; background: var(--blue-wash); }
+.repair-editable-value a:active { transform: translateY(1px); }
+.repair-editable-value a:focus-visible { outline-offset: 2px; }
+.repair-multiline { white-space: pre-wrap; }
+.repair-start-blockers {
+    padding: .62rem .75rem;
+    margin-block-start: 1rem;
+    border: 1px solid #e7c78f;
+    border-radius: 8px;
+    background: #fff4df;
+    font-size: .91em;
+    overflow-wrap: anywhere;
+}
+.repair-start-blockers ul { margin: .25em 0 0; padding-inline-start: 1.2em; }
+.repair-workflow .repair-read-only, .repair-workflow .repair-danger { margin-block-start: 1rem; }
+.repair-danger, .repair-danger:hover { color: #8e2228; border-color: #d7a6aa; }
+.repair-danger:hover { background-color: #fff0f1; }
+.repair-danger-submit { background: #9c2a32; color: #fff; border-color: #9c2a32; }
+.repair-danger-submit:hover, .repair-danger-submit:active { background: #81222a; color: #fff; }
+
+.repair-card-tabs { display: flex; flex-wrap: wrap; gap: .3rem; border-block-end: 1px solid var(--request-border); padding: .7rem .9rem .24rem; }
+.repair-card-tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.55rem;
+    max-inline-size: 100%;
+    padding: .35rem .95rem;
+    border-radius: 7px;
+    color: var(--ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: background-color var(--motion-toggle) var(--ease), color var(--motion-toggle) var(--ease),
+        box-shadow var(--motion-hover) var(--ease), transform var(--motion-active) var(--ease);
+}
+.repair-card-tabs a[aria-current] { background: var(--request-yellow); font-weight: 700; }
+.repair-card-tabs a:hover { background: var(--blue-wash); }
+.repair-card-tabs a[aria-current]:hover { background: #ffd997; }
+.repair-card-tabs a:active { transform: translateY(1px); }
+.repair-tab-content { padding: 1rem clamp(15px, 1.45vw, 24px); min-inline-size: 0; }
+.repair-tab-content[data-updated] { animation: request-in var(--motion-toggle) var(--ease) both; }
+.request-history.repair-tab-content > ol { margin: 0; }
+.repair-timeline > li { gap: clamp(.55rem, 1.4vw, 1.4rem); padding-block: .06rem .55rem; }
+.repair-timeline > li:not(:last-child)::after { inset-inline-start: 22px; inset-block-start: 51px; }
+.repair-timeline > li > div { padding-block: .15rem .7rem; }
+.repair-timeline > li:last-child > div { border-block-end: 0; padding-block-end: .2rem; }
+.repair-timeline .request-event-icon { inline-size: 44px; block-size: 44px; }
+.repair-timeline .request-event-icon .icon { color: #414e65; }
+.repair-event-subtitle { margin-block-start: .1em; }
+.repair-event-meta, .repair-event-changes { display: grid; gap: .35em; margin: .45rem 0 0; font-size: .9em; }
+.repair-event-meta > div, .repair-event-changes > div { display: grid; gap: .08em .6em; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); }
+.repair-event-meta dt, .repair-event-changes dt { color: var(--muted); }
+.repair-event-meta dd, .repair-event-changes dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.repair-event-changes dd span { color: var(--muted); font-weight: 600; }
+.repair-event-changes dd > div + div { margin-block-start: .15em; }
+.repair-pagination { gap: .35rem .65rem; margin-block-start: .9rem; color: var(--muted); font-size: .9em; }
+.repair-episodes { overflow-wrap: anywhere; }
+.repair-episodes h4 { margin: .9rem 0 .28rem; font-size: 1em; }
+.repair-names, .repair-wait-periods { margin: .3rem 0; padding-inline-start: 1.25em; }
+.repair-wait-periods li { margin-block-end: .55rem; }
+
+.repair-workflow-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    box-sizing: border-box;
+    margin: 0;
+    padding: clamp(1rem, 2.2vw, 1.65rem);
+    inline-size: min(100%, 32rem);
+    max-inline-size: 100%;
+    block-size: 100%;
+    max-block-size: 100dvh;
+    border-radius: 12px 0 0 12px;
+    background: var(--surface);
+    overscroll-behavior: contain;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+.repair-workflow-panel[open]:not(:modal) { z-index: 20; box-shadow: 0 0 0 100vmax #202a3b55; }
+.overview-main:has(.repair-workflow-panel[open]:not(:modal)), .repair-workflow:has(.repair-workflow-panel[open]:not(:modal)) {
+    animation-fill-mode: none;
+}
+body:has(.repair-workflow-panel[open]) { overflow: hidden; }
+.repair-workflow-panel[open] { animation: repair-panel-in var(--motion-page) var(--ease) both; }
+.repair-workflow-panel[open]::backdrop { animation-duration: var(--motion-page); }
+.repair-workflow-panel[data-leaving] { animation: repair-panel-out var(--motion-page) var(--ease) both; }
+.repair-workflow-panel[data-leaving]::backdrop { animation-duration: var(--motion-page); }
+.repair-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; margin-block-end: 1rem; }
+.repair-panel-heading h2 { margin-block-start: .2rem; font-size: clamp(1.3rem, 2.1vw, 1.65rem); }
+.repair-panel-heading .repair-icon-button { flex: 0 0 auto; }
+.repair-panel-heading h2:focus-visible { outline-offset: 3px; }
+.repair-workflow-panel form { gap: .88rem; }
+.repair-form-fields, .repair-delegation { display: grid; gap: .75rem; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.repair-delegation { border: 1px solid var(--request-border); border-radius: 8px; padding: .65rem .8rem; }
+.repair-delegation legend { padding-inline: .3rem; font-weight: 700; }
+.repair-field { display: grid; gap: .2rem; min-inline-size: 0; }
+.repair-field label { font-weight: 650; }
+.repair-field label small { font-size: .82em; }
+.repair-field > small { font-size: .82em; }
+.repair-field .form-input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 2.6rem;
+    padding: .42rem .6rem;
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid #b8c3d4;
+    border-radius: 8px;
+}
+.repair-field textarea { resize: vertical; }
+.repair-field .form-input:hover { border-color: var(--border-hover); }
+.repair-field .form-input:focus-visible { border-color: var(--blue); }
+.repair-field .input-validation-error { border-color: #a1383b; }
+.repair-panel-note { font-size: .91em; }
+.repair-conflict { border: 1px solid #e7c78f; border-radius: 8px; padding: .7rem .8rem; background: #fff4df; }
+.repair-conflict h3, .repair-conflict > p { font-size: .91em; }
+.repair-conflict > p { margin-block-start: .55rem; }
+.repair-conflict-description { max-block-size: 8.5rem; overflow: auto; overscroll-behavior: contain; }
+.repair-panel-actions { justify-content: flex-end; gap: .55rem; }
+.repair-cancel-note { color: #84252c; background: #fff0f1; border: 1px solid #e7bfc2; border-radius: 8px; padding: .6rem .7rem; }
+.repair-recovery { display: flex; justify-content: flex-start; }
+.repair-workflow .form-message[hidden], .repair-workflow .field-validation-valid { display: none; }
+
+@keyframes repair-panel-in { from { opacity: .1; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes repair-panel-out { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(10px); } }
+
+@media (max-width: 70rem) {
+    .repair-workflow .request-detail-heading { gap: .55rem .75rem; }
+}
+
+@media (max-width: 52rem) {
+    .repair-workflow .repair-primary { margin-inline-start: 0; }
+}
+
+@media (max-width: 34rem) {
+    .repair-card-tabs { padding-inline: .55rem; }
+    .repair-card-tabs a { padding-inline: .65rem; }
+    .repair-event-meta > div, .repair-event-changes > div { grid-template-columns: minmax(0, 1fr); }
+    .repair-workflow-panel { border-radius: 0; }
+    .repair-panel-actions { justify-content: flex-start; }
+}
