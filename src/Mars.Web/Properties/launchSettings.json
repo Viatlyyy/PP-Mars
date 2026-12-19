@@ -8,6 +8,17 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
+    },
+    "Mars.Web (локальный .NET)": {
+      "commandName": "Executable",
+      "executablePath": "$(ProjectDir)..\\..\\.agent-local\\dotnet\\dotnet.exe",
+      "commandLineArgs": "\"$(TargetPath)\"",
+      "workingDirectory": "$(ProjectDir)",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "https://localhost:7248;http://localhost:5248",
+        "Development__OpenBrowserOnStart": "true"
+      }
     }
   }
 }
