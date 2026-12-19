@@ -10,6 +10,7 @@ using Mars.Web.EquipmentRegistry;
 using Mars.Web.Files;
 using Mars.Web.RepairRegistry;
 using Mars.Web.Reports;
+using Mars.Web.Notifications;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -48,6 +49,7 @@ builder.Services.AddOptions<ReportStorageOptions>().BindConfiguration("Reports:S
     .ValidateOnStart();
 builder.Services.AddSingleton<ReportSnapshotStore>();
 builder.Services.AddHostedService<ReportSnapshotCleanupService>();
+builder.Services.AddNotifications();
 builder.Services.AddSingleton<BackupStatusReader>();
 builder.Services.AddScoped<RepairCommands>();
 builder.Services.AddScoped<RepairWorkflowQueries>();

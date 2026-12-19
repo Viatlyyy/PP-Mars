@@ -3,6 +3,7 @@ using System.Text.Json;
 using Mars.Data;
 using Mars.Data.Model;
 using Mars.Web.Auth;
+using Mars.Web.Notifications;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +50,7 @@ public sealed class EquipmentTransactions(MarsDbContext db, CurrentAccount curre
                 if (write && !EquipmentAccess.CanEdit(fresh))
                     throw Denied();
                 var result = await work(actor with { Account = fresh });
+                await NotificationIntents.CaptureAsync(db, fresh.Id, cancellation);
                 return result;
             }, cancellation);
         }

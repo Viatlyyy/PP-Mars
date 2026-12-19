@@ -1,0 +1,27 @@
+@{
+    var root = Url.Content("~/notifications");
+    var icons = Url.Content("~/img/icons.svg");
+}
+<details class="notification-disclosure" data-notifications
+         data-notification-root="@root" data-notification-summary="@root/summary">
+    <summary class="notification-toggle" data-notification-toggle aria-label="Уведомления" aria-controls="notification-panel">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="@(icons)#bell"></use></svg>
+        <span class="notification-count" data-notification-count hidden aria-hidden="true"></span>
+    </summary>
+    <div class="notification-panel" id="notification-panel" data-notification-panel>
+        <div class="notification-heading">
+            <h2>Уведомления</h2>
+            <a href="@root">Открыть список</a>
+        </div>
+        <p class="notification-status" data-notification-status role="status" hidden>
+            <span class="notification-spinner" data-notification-spinner aria-hidden="true" hidden></span>
+            <span data-notification-status-text></span>
+        </p>
+        <ol class="notification-list" data-notification-list></ol>
+        <button type="button" class="button button--outline" data-notification-retry hidden>Повторить обновление</button>
+        <form method="post" action="@root/read-all" class="notification-read-all">
+            @Html.AntiForgeryToken()
+            <button type="button" class="button button--outline" data-notification-read-all hidden>Отметить все прочитанными</button>
+        </form>
+    </div>
+</details>

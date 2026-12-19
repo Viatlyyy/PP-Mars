@@ -34,6 +34,11 @@
     <title>@ViewData["Title"] — МАРС</title>
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (account is { MustChangePassword: false })
+    {
+        <link rel="stylesheet" href="~/css/notifications.css" asp-append-version="true" />
+        <script src="~/js/notifications.js" asp-append-version="true" defer></script>
+    }
     @await RenderSectionAsync("Styles", required: false)
     <script src="~/js/site.js" asp-append-version="true" defer></script>
     <script src="~/js/shell.js" asp-append-version="true" defer></script>
@@ -138,6 +143,10 @@
                 @if (account is not null)
                 {
                     <div class="overview-member-tools">
+                    @if (!account.MustChangePassword)
+                    {
+                        <partial name="_NotificationBell" />
+                    }
                     <details class="profile-menu">
                         <summary class="profile-toggle" aria-label="Профиль" aria-describedby="profile-name profile-role" aria-controls="profile-actions">
                             <span class="account-icon" aria-hidden="true">@initials</span>

@@ -4,6 +4,7 @@
 @section Styles { <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" /> }
 <div class="help-page">
 <header class="dashboard-heading"><div><h1 id="page-title">Помощь в работе</h1><p class="dashboard-updated">@Model.RoleName · @Model.Scope</p></div><a class="button button--outline" href="@Url.Content("~/")">К обзору</a></header>
+<nav class="help-navigation" aria-label="Разделы справки"><a href="#help-role">Ваша роль</a><a href="#help-status">Статусы</a><a href="#help-flow">Работа с заявкой</a><a href="#help-dashboard">Обзор</a><a href="#help-maintenance">Обслуживание</a>@if (Model.Role is WorkRoles.Administrator or WorkRoles.RepairCoordinator or WorkRoles.Manager) { <a href="#help-reports">Отчёты</a> }<a href="#help-notifications">Уведомления</a><a href="#help-contact">Поддержка</a></nav>
 <section class="dashboard-panel help-section" id="help-role"><h2>Ваша роль — @Model.RoleName</h2>
 @if(Model.Role==WorkRoles.Administrator){<p>Вы сопровождаете учётные записи, участки, справочники и паспорта оборудования, читаете заявки всех участков. Администрирование не предоставляет права выполнять ремонт или принимать результат.</p>}
 else if(Model.Role==WorkRoles.Manager){<p>Вы читаете оборудование, заявки и историю доступных участков. Изменять ремонтные данные и принимать результаты в роли руководителя нельзя.</p>}
@@ -56,5 +57,11 @@ else{<p>Вы регистрируете неисправности и видит
         <a href="@Url.Content("~/reports")">Открыть отчёты <span aria-hidden="true">→</span></a>
     </section>
 }
+<section class="dashboard-panel help-section" id="help-notifications">
+    <h2>Уведомления</h2>
+    <p>Колокольчик показывает число доступных непрочитанных уведомлений и последние 20 сообщений. Переход открывает актуальную карточку. «Отметить все прочитанными» помечает весь доступный непрочитанный набор.</p>
+    <p>Уведомления доставляются фоновым сервисом после записи действия. При временной недоступности доставка повторяется. Когда доступ к объекту отозван, соответствующее уведомление исчезает из списка.</p>
+    <a href="@Url.Content("~/notifications")">Открыть уведомления <span aria-hidden="true">→</span></a>
+</section>
 <section class="dashboard-panel help-section" id="help-contact"><h2>Поддержка</h2><p>@(string.IsNullOrWhiteSpace(Model.Contact)?"Обратитесь к администратору вашей организации для уточнения доступа и служебного контакта.":Model.Contact)</p><p>Версия приложения: @Model.Version</p><a href="@Url.Content("~/account/login-help")">Помощь со входом</a></section>
 </div>
