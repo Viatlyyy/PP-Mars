@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Mars.Web.Auth;
 using Mars.Web.Dashboard;
+using Mars.Web.MaintenanceRegistry;
 using Mars.Web.ViewModels;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -147,6 +148,8 @@ public sealed class AccountController(AccountService accounts, CurrentAccount cu
             var home = Url.Action("Index", "Home")!;
             var change = Url.Action(nameof(ChangePassword))!;
             var args = QueryHelpers.ParseQuery(target.Contains('?') ? target[(target.IndexOf('?') + 1)..] : "");
+            if (TryMaintenanceLoginReturn(target) is { } maintenance)
+                return maintenance;
             if (args.ContainsKey("returnUrl") || args.Keys.Any(key => key.Contains('\\') || key.Any(char.IsControl)) ||
                 args.Values.Any(values => values.Any(value => value is not null &&
                     (value.Contains('\\') || value.Any(char.IsControl))))) return home;
@@ -192,6 +195,17 @@ public sealed class AccountController(AccountService accounts, CurrentAccount cu
         }
         return Url.Action("Index", "Home")!;
     }
+
+    private string? TryMaintenanceLoginReturn(string target)
+    {
+        var root = MaintenanceNavigation.Base(HttpContext);
+        var path = target.Split('?', 2)[0];
+        if (path != root)
+            return MaintenanceNavigation.TaskReturn(HttpContext, target);
+        var canonical = MaintenanceNavigation.SafeReturn(HttpContext, target);
+        return canonical == root && path != target ? null : canonical;
+    }
+
 
     private IActionResult SeeOther(string path)
     {

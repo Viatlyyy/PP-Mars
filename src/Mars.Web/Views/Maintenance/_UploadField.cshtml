@@ -1,0 +1,11 @@
+@{
+    var icons = Url.Content("~/img/icons.svg");
+}
+<div class="maintenance-upload" data-maint-upload>
+    <label>
+        <span><svg class="icon" aria-hidden="true"><use href="@(icons)#upload"></use></svg> Приложить файлы</span>
+        <input type="file" name="Files" multiple accept=".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png" />
+    </label>
+    <small>PDF, JPEG и PNG. До 5 файлов, 20 МиБ на файл, 50 МиБ на отправку.</small>
+    <ul class="maintenance-selected-files" aria-live="polite"></ul>
+</div>

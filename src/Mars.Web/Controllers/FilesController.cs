@@ -2,6 +2,7 @@ using Mars.Web.Auth;
 using Mars.Web.EquipmentRegistry;
 using Mars.Web.Files;
 using Mars.Web.RepairRegistry;
+using Mars.Web.MaintenanceRegistry;
 using Mars.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
@@ -13,7 +14,7 @@ namespace Mars.Web.Controllers;
 [Authorize]
 [Route("files/{id:guid}")]
 public sealed class FilesController(EquipmentDocuments documents, EquipmentTransactions transactions, PrivateFiles storage,
-    MarsDbContext db, RepairCommands repairs,
+    MarsDbContext db, RepairCommands repairs, MaintenanceFiles maintenance,
     RequestCorrelation correlation, ILogger<FilesController> logger) : Controller
 {
     [HttpGet("download")]
@@ -57,6 +58,7 @@ public sealed class FilesController(EquipmentDocuments documents, EquipmentTrans
             var thumbnailOnly = rendition == FileRendition.Thumbnail;
             privateRead = parent switch
             {
+                FileParent.Maintenance => await maintenance.ReadAsync(actor, id, preview, thumbnailOnly, cancellation),
                 FileParent.Repair => await repairs.ReadFileAsync(actor, id, preview, thumbnailOnly, cancellation),
                 _ => null
             };

@@ -86,7 +86,7 @@ public sealed class EquipmentQueries(MarsDbContext db, TimeProvider time, Repair
         if (summary is null)
             return null;
         var mayCreateRepair = RepairAccess.CanCreate(account) && query.Tab == "repairs";
-        var mayPlan = false;
+        var mayPlan = MaintenanceAccess.CanPlan(account);
         var confirmed = (mayCreateRepair || mayPlan) && repairQueries.ConfirmedSelection(account, machine) &&
             await repairQueries.HasProofAsync(machine, cancellation);
         var page = new EquipmentDetailPage(basePath, back, machine, query)

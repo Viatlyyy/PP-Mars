@@ -1,0 +1,13 @@
+@model MaintenancePage
+@{
+    Layout = "_OverviewLayout";
+    ViewData["Title"] = "План обслуживания";
+    ViewData["Breadcrumb"] = Model.Card?.Expanded == true ? $"ТО №{Model.Card.Task.Id}" : "План обслуживания";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+}
+<partial name="_Page" model="Model" />
+@section Scripts {
+    <script src="~/js/maintenance.js" asp-append-version="true" defer></script>
+}

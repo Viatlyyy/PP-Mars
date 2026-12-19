@@ -1,0 +1,32 @@
+@model IReadOnlyList<string>
+@{
+    var icons = Url.Content("~/img/icons.svg");
+}
+<ol class="maintenance-edit-items" data-maint-item-list>
+    @for (var index = 0; index < Model.Count; index++)
+    {
+        <li class="maintenance-edit-item">
+            <label class="visually-hidden" for="maintenance-item-@index">Пункт @(index + 1)</label>
+            <input id="maintenance-item-@index" type="text" name="Items" value="@Model[index]" required
+                   aria-describedby="maintenance-items-hint" data-maint-item-text />
+            <div class="maintenance-edit-item-actions">
+                <button class="button button--outline maintenance-item-up" type="submit" name="intent" value="move-up:@index"
+                        formnovalidate disabled="@(index == 0)" aria-label="Поднять пункт @(index + 1)">
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+                </button>
+                <button class="button button--outline" type="submit" name="intent" value="move-down:@index"
+                        formnovalidate disabled="@(index == Model.Count - 1)" aria-label="Опустить пункт @(index + 1)">
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+                </button>
+                <button class="button button--outline" type="submit" name="intent" value="remove-item:@index"
+                        formnovalidate aria-label="Удалить пункт @(index + 1)">
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#close"></use></svg>
+                </button>
+            </div>
+        </li>
+    }
+</ol>
+<button class="button button--outline" type="submit" name="intent" value="add-item" formnovalidate disabled="@(Model.Count >= 30)">
+    <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>Добавить пункт
+</button>
+<p id="maintenance-items-hint" class="maintenance-muted">От 1 до 30 пунктов, от 3 до 250 символов в каждом.</p>

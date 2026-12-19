@@ -1,0 +1,178 @@
+@using Mars.Data.Model
+@using Mars.Web.EquipmentRegistry
+@using Mars.Web.MaintenanceRegistry
+@using Microsoft.AspNetCore.WebUtilities
+@model MaintenancePage
+@{
+    var card = Model.Card!;
+    var discussion = card.Discussion!;
+    var active = card.CanWork && card.Task.Status == MaintenanceStatus.InProgress && card.Task.VoidedAt is null;
+    var path = MaintenanceNavigation.Base(Context) + "/" + card.Task.Id;
+    var detail = MaintenanceNavigation.Detail(Context, card.Task.Id, card.ReturnUrl);
+    string ContextPath(string target, int? history = null, long? before = null, long? after = null, int? files = null) =>
+        QueryHelpers.AddQueryString(target, new Dictionary<string, string?>
+        {
+            ["historyPage"] = (history ?? discussion.HistoryPage) > 1 ? (history ?? discussion.HistoryPage).ToString() : null,
+            ["beforeComment"] = (before ?? (after is null ? card.BeforeComment : null))?.ToString(),
+            ["afterComment"] = (after ?? (before is null ? card.AfterComment : null))?.ToString(),
+            ["filePage"] = (files ?? discussion.FilePage) > 1 ? (files ?? discussion.FilePage).ToString() : null
+        });
+    string Status(string operation) => QueryHelpers.AddQueryString(ContextPath(path + "/discussion-status"), "operation", operation);
+    var commentError = Model.OperationError is { Operation: "comment" } comment ? comment : null;
+    var fileError = Model.OperationError is { Operation: "files" } upload ? upload : null;
+}
+@if (TempData["MaintenanceFeedback"] is string message)
+{
+    <p class="maintenance-notice maintenance-notice--success" role="status">@message</p>
+}
+<section class="maintenance-section" id="maintenance-files" aria-labelledby="maintenance-file-heading">
+    <h3 id="maintenance-file-heading">Файлы задания</h3>
+    @if (discussion.Files.Count == 0) { <p class="maintenance-empty">Файлы задания отсутствуют.</p> }
+    @foreach (var file in discussion.Files)
+    {
+        <partial name="_Attachment" model="file" />
+        @if (card.IsAdmin || card.IsCoordinator)
+        {
+            var error = Model.OperationError is { Operation: "hide-file" } hidden && Context.Request.Path.Value?.Contains(file.Id.ToString(), StringComparison.OrdinalIgnoreCase) == true ? hidden : null;
+            <details class="maintenance-disclosure maintenance-confirm" open="@(error is not null)">
+                <summary>Скрыть файл</summary>
+                <form method="post" action="@ContextPath(path + "/files/" + file.Id + "/hide")" data-maint-command data-maint-dirty data-maint-status-url="@Status("hide-file")">
+                    <partial name="_ActionFields" model="new MaintenanceActionView(card, error)" />
+                    <label><span>Причина скрытия</span><textarea name="Reason" required maxlength="2000">@error?.Values.GetValueOrDefault("Reason")</textarea></label>
+                    <div class="maintenance-form-actions">
+                        <button class="button button--primary" type="submit" data-submit-label>Подтвердить скрытие</button>
+                        <button class="button button--outline" type="button" data-maint-collapse>Закрыть</button>
+                    </div>
+                </form>
+            </details>
+        }
+    }
+    @if (discussion.FilePages > 1)
+    {
+        <nav class="maintenance-pagination" aria-label="Страницы файлов">
+            @if (discussion.FilePage > 1) { <a href="@(ContextPath(detail, files: discussion.FilePage - 1))#maintenance-files" data-maint-nav>Назад</a> }
+            <span>@discussion.FilePage из @discussion.FilePages</span>
+            @if (discussion.FilePage < discussion.FilePages) { <a href="@(ContextPath(detail, files: discussion.FilePage + 1))#maintenance-files" data-maint-nav>Далее</a> }
+        </nav>
+    }
+    @if (active)
+    {
+        <details class="maintenance-disclosure" open="@(fileError is not null)">
+            <summary>Добавить файлы</summary>
+            <form method="post" enctype="multipart/form-data" action="@ContextPath(path + "/files")" data-maint-command data-maint-dirty data-maint-status-url="@Status("files")">
+                <partial name="_ActionFields" model="new MaintenanceActionView(card, fileError)" />
+                <partial name="_UploadField" />
+                <div class="maintenance-form-actions">
+                    <button class="button button--primary" type="submit" data-submit-label>Загрузить</button>
+                    <button class="button button--outline" type="button" data-maint-collapse>Закрыть</button>
+                </div>
+            </form>
+        </details>
+    }
+</section>
+<section class="maintenance-section" id="maintenance-comments" aria-labelledby="maintenance-comments-title">
+    <h3 id="maintenance-comments-title">Комментарии</h3>
+    @if (discussion.Comments.Count == 0) { <p class="maintenance-empty">Комментариев пока нет.</p> }
+    @foreach (var note in discussion.Comments)
+    {
+        <article class="maintenance-note" aria-label="Комментарий">
+            @if (note.Hidden)
+            {
+                <p class="maintenance-empty">Комментарий скрыт · @EquipmentText.Moment(note.OccurredAt)</p>
+            }
+            else
+            {
+                <div class="maintenance-note-meta"><strong>@(note.ActorName ?? "Автор не зафиксирован")</strong> <time>@EquipmentText.Moment(note.OccurredAt)</time></div>
+                @if (note.RelatedEventId is not null) { <p class="maintenance-marked">Исправление ранее отправленного комментария</p> }
+                @if (note.Text is not null) { <p class="maintenance-entry-text">@note.Text</p> }
+                @foreach (var file in note.Files) { <partial name="_Attachment" model="file" /> }
+                @if (active && note.ActorId == card.ActorId)
+                {
+                    var error = commentError?.Values.GetValueOrDefault("RelatedEventId") == note.Id.ToString() ? commentError : null;
+                    <details class="maintenance-disclosure" open="@(error is not null)">
+                        <summary>Дополнить или исправить</summary>
+                        <form method="post" enctype="multipart/form-data" action="@ContextPath(path + "/comment")" data-maint-command data-maint-dirty data-maint-status-url="@Status("comment")">
+                            <partial name="_ActionFields" model="new MaintenanceActionView(card, error)" />
+                            <input type="hidden" name="RelatedEventId" value="@note.Id" />
+                            <label><span>Исправление</span><textarea name="Text" rows="3" maxlength="3000">@error?.Values.GetValueOrDefault("Text")</textarea></label>
+                            <partial name="_UploadField" />
+                            <button class="button button--primary" type="submit" data-submit-label>Отправить исправление</button>
+                        </form>
+                    </details>
+                }
+                @if (card.IsAdmin)
+                {
+                    var error = Model.OperationError is { Operation: "hide-comment" } hidden && Context.Request.Path.Value?.Contains("/" + note.Id + "/hide", StringComparison.Ordinal) == true ? hidden : null;
+                    <details class="maintenance-disclosure maintenance-confirm" open="@(error is not null)">
+                        <summary>Скрыть комментарий</summary>
+                        <form method="post" action="@ContextPath(path + "/comments/" + note.Id + "/hide")" data-maint-command data-maint-dirty data-maint-status-url="@Status("hide-comment")">
+                            <partial name="_ActionFields" model="new MaintenanceActionView(card, error)" />
+                            <label><span>Причина скрытия</span><textarea name="Reason" required maxlength="2000">@error?.Values.GetValueOrDefault("Reason")</textarea></label>
+                            <div class="maintenance-form-actions">
+                                <button class="button button--primary" type="submit" data-submit-label>Подтвердить скрытие</button>
+                                <button class="button button--outline" type="button" data-maint-collapse>Закрыть</button>
+                            </div>
+                        </form>
+                    </details>
+                }
+            }
+        </article>
+    }
+    @if (discussion.OlderComment is not null || discussion.NewerComment is not null)
+    {
+        <nav class="maintenance-pagination" aria-label="Страницы комментариев">
+            @if (discussion.OlderComment is { } older) { <a href="@(ContextPath(detail, before: older))#maintenance-comments" data-maint-nav>Старее</a> }
+            @if (discussion.NewerComment is { } newer) { <a href="@(ContextPath(detail, after: newer))#maintenance-comments" data-maint-nav>Новее</a> }
+        </nav>
+    }
+    @if (active)
+    {
+        var error = commentError?.Values.GetValueOrDefault("RelatedEventId") is null ? commentError : null;
+        <details class="maintenance-disclosure" open="@(error is not null)">
+            <summary>Добавить комментарий</summary>
+            <form method="post" enctype="multipart/form-data" action="@ContextPath(path + "/comment")" data-maint-command data-maint-dirty data-maint-status-url="@Status("comment")">
+                <partial name="_ActionFields" model="new MaintenanceActionView(card, error)" />
+                <label><span>Комментарий</span><textarea name="Text" maxlength="3000" rows="4">@error?.Values.GetValueOrDefault("Text")</textarea></label>
+                <partial name="_UploadField" />
+                <div class="maintenance-form-actions">
+                    <button class="button button--primary" type="submit" data-submit-label>Отправить</button>
+                    <button class="button button--outline" type="button" data-maint-collapse>Закрыть</button>
+                </div>
+            </form>
+        </details>
+    }
+</section>
+<section class="maintenance-section" id="maintenance-history" aria-labelledby="maintenance-history-title">
+    <h3 id="maintenance-history-title">История задания</h3>
+    @if (discussion.History.Count == 0) { <p class="maintenance-empty">История отсутствует.</p> }
+    @foreach (var entry in discussion.History)
+    {
+        <details class="maintenance-disclosure">
+            <summary><strong>@MaintenanceText.HistoryAction(entry.Kind)</strong> <span>@EquipmentText.Moment(entry.OccurredAt) · @(entry.ActorName ?? "Автор не зафиксирован")</span></summary>
+            @if (entry.Changes.Count != 0)
+            {
+                <dl class="maintenance-changes">
+                    @foreach (var change in entry.Changes)
+                    {
+                        <div>
+                            <dt>@change.Label</dt>
+                            <dd>
+                                @if (change.Previous is not null) { <span>Было: @change.Previous</span> }
+                                @if (change.Current is not null) { <span>Стало: @change.Current</span> }
+                            </dd>
+                        </div>
+                    }
+                </dl>
+            }
+            @if (entry.Reason is { Length: > 0 } reason) { <p class="maintenance-entry-text">Причина: @reason</p> }
+        </details>
+    }
+    @if (discussion.HistoryPages > 1)
+    {
+        <nav class="maintenance-pagination" aria-label="Страницы истории">
+            @if (discussion.HistoryPage > 1) { <a href="@(ContextPath(detail, history: discussion.HistoryPage - 1))#maintenance-history" data-maint-nav>Назад</a> }
+            <span>@discussion.HistoryPage из @discussion.HistoryPages</span>
+            @if (discussion.HistoryPage < discussion.HistoryPages) { <a href="@(ContextPath(detail, history: discussion.HistoryPage + 1))#maintenance-history" data-maint-nav>Далее</a> }
+        </nav>
+    }
+</section>
