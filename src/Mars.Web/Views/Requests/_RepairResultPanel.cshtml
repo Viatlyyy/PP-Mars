@@ -1,0 +1,89 @@
+@using Mars.Data.Model
+@using Microsoft.AspNetCore.WebUtilities
+@model RepairDetailPage
+@{
+    var state = Model.Discussion!;
+    var action = state.Panel!.Value;
+    var input = state.ResultInput!;
+    var route = action.ToString().ToLowerInvariant();
+    var root = Url.Content("~/requests");
+    var location = new Dictionary<string,string?> { ["returnUrl"] = Model.Back, ["tab"] = state.Tab,
+        ["resultPage"] = state.ReturnResultPage > 1 ? state.ReturnResultPage.ToString() : null, ["beforeComment"] = state.BeforeComment?.ToString(), ["afterComment"] = state.AfterComment?.ToString(),
+        ["historyPage"] = Model.HistoryPage > 1 ? Model.HistoryPage.ToString() : null, ["episodePage"] = Model.Workflow.EpisodePage > 1 ? Model.Workflow.EpisodePage.ToString() : null,
+        ["historyAnchor"] = Model.HistoryAnchor.ToString(), ["waitPage"] = Model.Workflow.WaitPage > 1 ? Model.Workflow.WaitPage.ToString() : null };
+    var close = QueryHelpers.AddQueryString($"{root}/{Model.Row.Id}", location);
+    var command = QueryHelpers.AddQueryString($"{root}/{Model.Row.Id}/results/{route}", location);
+    var title = action switch { RepairResultAction.Submit => "Результат ремонта", RepairResultAction.Accept => "Независимая приёмка", RepairResultAction.Return => "Возврат на доработку", _ => "Повторное открытие" };
+    var submit = action switch { RepairResultAction.Submit => "Передать на приёмку", RepairResultAction.Accept => "Принять и закрыть заявку", RepairResultAction.Return => "Вернуть на доработку", _ => "Повторно открыть заявку" };
+}
+<dialog class="request-dialog repair-workflow-panel repair-result-panel" open aria-modal="true" aria-labelledby="result-panel-title" data-result-panel data-result-close-url="@close">
+    <header class="repair-panel-heading"><div><p class="request-muted">@Model.Row.Number</p><h2 id="result-panel-title" tabindex="-1">@title</h2></div>
+        <a class="button button--outline repair-icon-button" href="@close" data-result-close aria-label="Закрыть форму">×</a></header>
+    <form method="post" enctype="multipart/form-data" action="@command" data-event-form data-event-operation="@route" data-current-version="@Model.Version" data-current-result="@state.Result?.Id">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Version" value="@input.Version" /><input type="hidden" name="CommandId" value="@input.CommandId" />
+        <input type="hidden" name="ResultEventId" value="@input.ResultEventId" />
+        <div class="request-errors" asp-validation-summary="All" role="alert" tabindex="-1"></div>
+        @if (action == RepairResultAction.Submit)
+        {
+            <p class="request-muted">Передача завершит текущий эпизод. Содержание результата сохраняется неизменяемым; исправление — через возврат и новый эпизод.</p>
+            <label for="result-cause">Причина неисправности</label><textarea id="result-cause" name="Cause" rows="3" required data-min-runes="10" data-max-runes="2000" aria-describedby="result-cause-error">@input.Cause</textarea>
+            @Html.ValidationMessage("Cause", null, new { id = "result-cause-error" })
+            <label for="result-work">Выполненные работы</label><textarea id="result-work" name="WorkPerformed" rows="5" required data-min-runes="20" data-max-runes="5000" aria-describedby="result-work-error">@input.WorkPerformed</textarea>
+            @Html.ValidationMessage("WorkPerformed", null, new { id = "result-work-error" })
+            <label for="result-outcome">Итог</label><select id="result-outcome" name="Outcome" required>
+                <option value="">Выберите итог</option><option value="Resolved" selected="@(input.Outcome == RepairOutcome.Resolved)">Неисправность устранена</option><option value="NotConfirmed" selected="@(input.Outcome == RepairOutcome.NotConfirmed)">Неисправность не подтверждена</option></select>
+            @Html.ValidationMessage("Outcome")
+            <label>Подтверждённая категория<input value="@(Model.Category ?? "Не определена")" readonly /></label>
+            <label for="result-condition">Наблюдаемое состояние</label><select id="result-condition" name="ObservedCondition" required><option value="">Выберите состояние</option>
+                <option value="Operational" selected="@(input.ObservedCondition == EquipmentCondition.Operational)">Работает</option><option value="Limited" selected="@(input.ObservedCondition == EquipmentCondition.Limited)">С ограничениями</option><option value="Stopped" selected="@(input.ObservedCondition == EquipmentCondition.Stopped)">Остановлено</option></select>
+            @Html.ValidationMessage("ObservedCondition")
+            <p class="request-muted">Итог относится к исходной неисправности. Наблюдаемое состояние описывает оборудование в целом и автоматически не меняет его паспорт.</p>
+            <label for="result-recommendations">Рекомендации · необязательно</label><textarea id="result-recommendations" name="Recommendations" rows="3" data-max-runes="2000">@input.Recommendations</textarea>
+            @Html.ValidationMessage("Recommendations")
+            @if (state.Coordinator)
+            {
+                <label for="result-person">Фактический исполнитель</label><select id="result-person" name="ActualAssigneeId"><option value="">Выберите сотрудника</option>
+                @foreach(var person in state.People) { <option value="@person.Id" selected="@(input.ActualAssigneeId == person.Id)">@person.Name</option> }</select>
+                @Html.ValidationMessage("ActualAssigneeId")
+                <label>Причина действия за исполнителя<textarea name="ActingReason" rows="2" data-max-runes="2000">@input.ActingReason</textarea></label>
+                @Html.ValidationMessage("ActingReason")
+                <label>Причина расхождения с назначенным<textarea name="DifferenceReason" rows="2" data-max-runes="2000">@input.DifferenceReason</textarea></label>
+                @Html.ValidationMessage("DifferenceReason")
+            }
+            else { <p>Фактический исполнитель: <strong>@Model.Row.Assignee</strong></p> }
+            @if (state.Waiting) { <label>Пояснение завершения ожидания<textarea name="WaitingExplanation" rows="2" required data-max-runes="2000">@input.WaitingExplanation</textarea></label>@Html.ValidationMessage("WaitingExplanation") }
+            <label for="result-files">Документы и фотографии</label><input id="result-files" type="file" name="Files" multiple accept=".pdf,.png,.jpg,.jpeg" />
+            @Html.ValidationMessage("Files") @Html.ValidationMessage("CopyDocumentIds") @Html.ValidationMessage("ConfirmDocumentCopies")
+            <p class="request-muted">До 5 файлов вместе с копиями документов, 20 МиБ на файл, 50 МиБ за отправку; 100 МиБ доступных файлов заявки.</p>
+            @if (state.Documents.Count > 0)
+            {
+                <details class="request-disclosure"><summary>Приложить копию документа оборудования</summary>
+                    @foreach (var document in state.Documents) { <label class="repair-copy-option"><input type="checkbox" name="CopyDocumentIds" value="@document.Id" data-size="@document.Size" checked="@input.CopyDocumentIds.Contains(document.Id)" />@document.Name · @RepairText.FileSize(document.Size)</label> }
+                    <label class="repair-copy-option"><input type="checkbox" name="ConfirmDocumentCopies" value="true" checked="@input.ConfirmDocumentCopies" />Подтверждаю копирование выбранных документов в результат этой заявки</label>
+                </details>
+            }
+        }
+        else
+        {
+            @if (state.Result is { } result) { <partial name="_RepairResultView" model="result" /> }
+            @if (action == RepairResultAction.Reopen)
+            { <p class="form-message">Повторное открытие продолжает исходную неисправность. Потребуются новое назначение и срок. Прежняя приёмка сохранится.</p>
+              <label>Причина повторного открытия<textarea name="Reason" rows="4" required data-max-runes="2000">@input.Reason</textarea></label> }
+            else
+            {
+                <p class="form-message">@(action == RepairResultAction.Accept ? "Заявка будет закрыта. Другие работы и состояние оборудования сохранятся." : "Заявка станет новой, назначение и текущий срок будут очищены. Этот результат и решение останутся в истории.")</p>
+                <label> @(action == RepairResultAction.Return ? "Обнаруженная проблема · от 10 до 2000 символов" : "Комментарий к приёмке · обязателен при действии за автора")
+                    <textarea name="Notes" rows="4" data-max-runes="2000" required="@(action == RepairResultAction.Return)">@input.Notes</textarea></label>
+            }
+            @Html.ValidationMessage("Reason") @Html.ValidationMessage("Notes")
+        }
+        @if (input.Version != Model.Version)
+        { <p class="form-message form-message--error">Заявка изменилась. Проверьте актуальные сведения и сохранённый текст, прежде чем повторно подтвердить действие.</p>
+          <button type="submit" name="intent" value="refresh" formnovalidate class="button button--outline" data-event-refresh>Использовать актуальную версию и подтвердить заново</button> }
+        <div class="repair-panel-actions"><a class="button button--outline" href="@close" data-result-close>Отмена</a>
+            <button type="submit" class="button button--primary" disabled="@(!state.Actions.Contains(action) || input.Version != Model.Version)">@submit</button>
+            <button type="button" class="button button--outline" data-event-check hidden>Проверить результат</button></div>
+        <p class="form-message" data-event-message role="status" hidden></p>
+    </form>
+</dialog>

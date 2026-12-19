@@ -1,0 +1,142 @@
+@using Mars.Data.Model
+@model RepairCreatePage
+@{
+    Layout = "_OverviewLayout";
+    ViewData["Title"] = "Новая заявка";
+    ViewData["Breadcrumb"] = "Новая";
+    ViewData["RequestsBack"] = Model.Back;
+    var root = Url.Content("~/requests");
+    var icons = Url.Content("~/img/icons.svg");
+    var input = Model.Input;
+    var selected = Model.Selection.Machine;
+}
+@section Styles { <link rel="stylesheet" href="~/css/requests.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/requests.js" asp-append-version="true" defer></script> }
+<div class="request-page page-enter" data-repair-create data-root="@root" data-account="@Model.ActorId"
+     data-maintenance-root="@(input.MaintenanceOrigin != null ? Url.Content("~/maintenance") : null)">
+    <header class="request-heading"><h1 id="page-title">Новая заявка</h1></header>
+    <div class="request-grid request-create-grid">
+        <form asp-controller="Requests" asp-action="Save" method="post" enctype="multipart/form-data" class="request-card request-form" data-create-form>
+            <input type="hidden" name="ReturnUrl" value="@Model.Back" />
+            <input type="hidden" name="CommandId" value="@input.CommandId" />
+            <input type="hidden" name="EquipmentProof" value="@Model.Selection.EquipmentProof" />
+            @if (input.MaintenanceOrigin != null)
+            {
+                <input type="hidden" name="MaintenanceOrigin" value="@input.MaintenanceOrigin" />
+                <p class="form-message form-message--notice">Проверьте тему и описание. После создания заявки подтвердите её связь с пунктом ТО.</p>
+            }
+            <div class="form-message form-message--notice request-recovery" data-recovery hidden>
+                <p>Результат предыдущей отправки ещё требуется проверить. Если запись не найдена, повторите отправку с теми же данными и файлами.</p>
+                <div class="request-side-actions">
+                    <button type="button" class="button button--outline" data-check-command>Проверить результат</button>
+                    <button type="button" class="button button--outline" data-new-command>
+                        @(input.MaintenanceOrigin == null ? "Начать новую заявку" : "Вернуться к заданию ТО")
+                    </button>
+                </div>
+            </div>
+            <p data-create-message class="form-message" role="status" hidden></p>
+            <div asp-validation-summary="All" class="request-errors" role="alert"></div>
+            <div class="request-form-pair">
+                <div class="request-field">
+                    <label for="repair-equipment">Оборудование <span class="request-required">*</span></label>
+                    <select id="repair-equipment" name="EquipmentId" class="form-input" required
+                            aria-describedby="repair-choice-error">
+                        <option value="">Выберите оборудование</option>
+                        @foreach (var choice in Model.Machines)
+                        {
+                            <option value="@choice.Id" selected="@(choice.Id == selected?.Id)">@choice.Name</option>
+                        }
+                    </select>
+                    @Html.ValidationMessage("EquipmentId", null, new { id = "repair-choice-error" })
+                    <details class="request-disclosure request-picker" hidden="@(input.MaintenanceOrigin != null)">
+                        <summary>Найти оборудование <svg class="icon" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg></summary>
+                        <div class="request-picker-row">
+                            <input class="form-input" name="equipmentSearch" placeholder="Название или инвентарный номер"
+                                   maxlength="200" aria-label="Поиск оборудования" />
+                            <button class="button button--outline" type="submit" name="intent" value="select" formnovalidate>Найти</button>
+                        </div>
+                    </details>
+                    <noscript><button class="button button--outline" type="submit" name="intent" value="select" formnovalidate>Подтвердить выбор оборудования</button></noscript>
+                </div>
+                <div class="request-field">
+                    <label for="repair-site">Участок</label>
+                    <input class="form-input request-readonly" id="repair-site" data-selected-site type="text" readonly
+                           value="@selected?.Site" placeholder="Определяется по оборудованию" />
+                </div>
+            </div>
+            <div class="request-field">
+                <label for="repair-subject">Тема заявки <span class="request-required">*</span></label>
+                <input id="repair-subject" class="form-input" type="text" name="Subject" value="@input.Subject" required aria-describedby="repair-subject-error" />
+                @Html.ValidationMessage("Subject", null, new { id = "repair-subject-error" })
+            </div>
+            <partial name="_Warning" model="Model.Selection" view-data='new ViewDataDictionary(ViewData) { ["CreateInput"] = input }' />
+            <fieldset class="request-field request-priorities">
+                <legend>Приоритет <span class="request-required">*</span></legend>
+                @foreach (var value in new[] { RepairPriority.Low, RepairPriority.Medium, RepairPriority.High })
+                {
+                    <label class="request-radio request-priority-@value.ToString().ToLowerInvariant()">
+                        <input type="radio" name="Priority" value="@value" checked="@(input.Priority == value)" required aria-describedby="repair-priority-error" />
+                        @RepairText.Priority(value)
+                    </label>
+                }
+                @Html.ValidationMessage("Priority", null, new { id = "repair-priority-error" })
+            </fieldset>
+            <div class="request-field">
+                <label for="repair-description">Описание неисправности <span class="request-required">*</span></label>
+                <textarea id="repair-description" class="form-input" name="Description" rows="4" required
+                          aria-describedby="repair-description-error">@input.Description</textarea>
+                @Html.ValidationMessage("Description", null, new { id = "repair-description-error" })
+            </div>
+            <div class="request-field request-category">
+                <label for="repair-category">Предполагаемая категория</label>
+                <select class="form-input" id="repair-category" name="CategoryId" aria-describedby="repair-category-error">
+                    <option value="">Не определена</option>
+                    @foreach (var category in Model.Categories)
+                    { <option value="@category.Id" selected="@(input.CategoryId == category.Id)">@category.Name</option> }
+                    @if (input.CategoryId != null && !Model.Categories.Any(row => row.Id == input.CategoryId))
+                    { <option value="@input.CategoryId" selected>Ранее выбранная категория</option> }
+                </select>
+                @Html.ValidationMessage("CategoryId", null, new { id = "repair-category-error" })
+            </div>
+            <div class="request-field request-uploads">
+                <span id="repair-files-caption">Прикрепить фото или документ</span>
+                <label class="request-drop" data-drop>
+                    <input type="file" name="Files" multiple accept=".pdf,.jpg,.jpeg,.png" aria-labelledby="repair-files-caption"
+                           aria-describedby="repair-file-limits repair-files-error" />
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#upload"></use></svg>
+                    <strong>Перетащите файлы сюда или нажмите для выбора</strong>
+                    <small id="repair-file-limits">PDF, JPEG, PNG. До 5 файлов, 20 МиБ на файл и 50 МиБ за отправку.</small>
+                </label>
+                @Html.ValidationMessage("Files", null, new { id = "repair-files-error" })
+                <p data-file-error class="form-message form-message--error" role="alert" hidden></p>
+                <ul data-file-list class="request-file-list" aria-live="polite"></ul>
+            </div>
+            <div class="request-form-actions">
+                <button class="button button--primary" type="submit" data-create-submit>
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>
+                    <span>Создать заявку</span>
+                </button>
+                <a class="button button--outline" href="@Model.Back" data-cancel-create>Отмена</a>
+                <progress class="request-progress" data-upload-progress aria-label="Отправка заявки" hidden></progress>
+            </div>
+        </form>
+        <aside class="request-card request-machine-card" aria-labelledby="request-machine-title">
+            <h2 id="request-machine-title">Оборудование</h2>
+            <partial name="_SelectionMachine" model="Model.Selection" />
+            <div class="request-machine-help">
+                <h3><svg class="icon" aria-hidden="true"><use href="@(icons)#info"></use></svg>Опишите признаки неисправности</h3>
+                <p>Укажите, что произошло, при каких условиях, какие сообщения отображаются на панели управления. При наличии прикрепите фото или документ.</p>
+            </div>
+        </aside>
+    </div>
+    <dialog class="request-dialog" data-confirm-dialog aria-labelledby="request-confirm-title">
+        <form method="dialog">
+            <h2 id="request-confirm-title">Подтвердите действие</h2>
+            <p data-dialog-message></p>
+            <div class="request-side-actions">
+                <button type="submit" value="cancel" class="button button--outline" autofocus>Отмена</button>
+                <button type="submit" value="confirm" class="button button--primary" data-dialog-confirm>Подтвердить</button>
+            </div>
+        </form>
+    </dialog>
+</div>

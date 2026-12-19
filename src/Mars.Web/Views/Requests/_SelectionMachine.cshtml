@@ -1,0 +1,28 @@
+@model RepairSelection
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var files = Url.Content("~/files");
+}
+<div class="request-machine" data-repair-machine data-site="@Model.Machine?.Site" data-passport="@Model.EquipmentProof" aria-live="polite">
+    @if (Model.Machine is { } machine)
+    {
+        <div class="request-machine-picture">
+            @if (machine.Photo is { } photo)
+            { <img src="@files/@photo/thumbnail" alt="Фотография оборудования" /> }
+            else
+            { <svg class="icon" aria-hidden="true"><use href="@(icons)#machine"></use></svg> }
+        </div>
+        <div>
+            <h3>@machine.Name</h3>
+            <dl>
+                <dt>Инвентарный номер</dt><dd>@machine.Inventory</dd>
+                <dt>Местоположение</dt><dd>@(machine.Location ?? machine.Site)</dd>
+            </dl>
+        </div>
+    }
+    else
+    {
+        <div class="request-machine-picture"><svg class="icon" aria-hidden="true"><use href="@(icons)#machine"></use></svg></div>
+        <p>Выберите рабочий паспорт, чтобы увидеть данные оборудования и участка.</p>
+    }
+</div>

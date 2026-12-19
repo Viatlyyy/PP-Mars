@@ -56,7 +56,10 @@
                             @if (!Model.References)
                             {
                                 <td>
-                                    @row.OpenRepairs
+                                    <a class="equipment-link" href="@(new RepairQuery
+                                    {
+                                        EquipmentId = row.Id, Status = Mars.Web.EquipmentRegistry.EquipmentQueries.OpenRepairs
+                                    }.Url(Url.Content("~/requests")))" aria-label="Открытые заявки по паспорту @row.InventoryNumber, всего @row.OpenRepairs">@row.OpenRepairs</a>
                                 </td>
                                 <td>
                                     @if (row.NearestMaintenanceAt is { } at)

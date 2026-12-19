@@ -1,0 +1,117 @@
+@using Microsoft.AspNetCore.WebUtilities
+@model RepairDetailPage
+@{
+    var discussion = Model.Discussion;
+    var root = Url.Content("~/requests");
+    string Link(string tab, long? before = null, long? after = null, int? page = null, bool latest = false) =>
+        QueryHelpers.AddQueryString($"{root}/{Model.Row.Id}", new Dictionary<string,string?> {
+            ["returnUrl"] = Model.Back, ["tab"] = tab,
+            ["beforeComment"] = (latest || after.HasValue ? null : before ?? discussion?.BeforeComment)?.ToString(),
+            ["afterComment"] = (latest || before.HasValue ? null : after ?? discussion?.AfterComment)?.ToString(),
+            ["resultPage"] = (page ?? discussion?.ResultPage)?.ToString(),
+            ["historyPage"] = Model.HistoryPage.ToString(), ["historyAnchor"] = Model.HistoryAnchor.ToString(),
+            ["episodePage"] = Model.Workflow.EpisodePage.ToString(), ["waitPage"] = Model.Workflow.WaitPage.ToString() }) + "#repair-history";
+    string Command(string suffix) => QueryHelpers.AddQueryString($"{root}/{Model.Row.Id}/{suffix}",
+        new Dictionary<string,string?> { ["returnUrl"] = Model.Back, ["tab"] = discussion?.Tab,
+            ["beforeComment"] = discussion?.BeforeComment?.ToString(), ["afterComment"] = discussion?.AfterComment?.ToString(),
+            ["resultPage"] = discussion?.ResultPage > 1 ? discussion.ResultPage.ToString() : null,
+            ["historyPage"] = Model.HistoryPage.ToString(), ["historyAnchor"] = Model.HistoryAnchor.ToString(),
+            ["episodePage"] = Model.Workflow.EpisodePage.ToString(), ["waitPage"] = Model.Workflow.WaitPage.ToString() });
+}
+@if (discussion is null || discussion.Tab is "history" or "episodes")
+{ <partial name="_RepairChronology" model="Model" /> }
+else
+{
+<section class="request-card repair-chronology" id="repair-history" aria-label="Обсуждение и результаты ремонта">
+    <nav class="repair-card-tabs" aria-label="Разделы хода ремонта">
+        <a href="@Link("comments")" aria-current="@(discussion.Tab == "comments" ? "page" : null)">Комментарии</a>
+        <a href="@Link("history")">История</a>
+        <a href="@Link("episodes")">Выполненные работы</a>
+        <a href="@Link("results")" aria-current="@(discussion.Tab == "results" ? "page" : null)">Результаты</a>
+    </nav>
+    <div class="repair-tab-content" data-repair-tab="@discussion.Tab">
+    @if (discussion.Tab == "results")
+    {
+        @if (discussion.Result is { } result)
+        {
+            <partial name="_RepairResultView" model="result" />
+            @foreach (var file in result.Files.Where(f => f.CanHide))
+            {
+                <details class="request-disclosure"><summary>Скрыть файл «@file.Name»</summary>
+                <form method="post" action="@Command($"results/files/{file.Id}/hide")" data-event-form data-event-operation="hide-file">
+                    @Html.AntiForgeryToken()<input type="hidden" name="CommandId" value="@Guid.NewGuid()" />
+                    <label>Причина скрытия<input name="Reason" required data-max-runes="2000" /></label>
+                    <button class="button button--outline" type="submit">Подтвердить скрытие</button>
+                    <p class="form-message" data-event-message role="status" hidden></p>
+                </form></details>
+            }
+            @if (discussion.ResultPages > 1)
+            {
+                <nav class="repair-pagination" aria-label="Результаты по эпизодам">
+                    @if (discussion.ResultPage > 1) { <a href="@Link("results", page: discussion.ResultPage - 1)">Более новый результат</a> }
+                    <span>@discussion.ResultPage из @discussion.ResultPages</span>
+                    @if (discussion.ResultPage < discussion.ResultPages) { <a href="@Link("results", page: discussion.ResultPage + 1)">Предыдущий результат</a> }
+                </nav>
+            }
+        }
+        else { <p class="request-muted">Результаты ремонта ещё не передавались.</p> }
+    }
+    else
+    {
+        <p class="request-muted repair-comment-order">Старые сообщения сверху, новые снизу. По 25 на страницу.</p>
+        @if (discussion.Comments.Older is { } older) { <a class="button button--outline" href="@Link("comments", before: older)">Предыдущие 25</a> }
+        @if (discussion.Comments.Rows.Count == 0) { <p class="request-muted">Комментариев пока нет. Уточнения и документы по ремонту появятся здесь.</p> }
+        <ol class="repair-comment-list">
+        @foreach (var comment in discussion.Comments.Rows)
+        {
+            <li id="comment-@comment.Id" class="repair-comment" data-comment-id="@comment.Id">
+                @if (comment.Hidden) { <p class="request-muted">Комментарий скрыт</p> }
+                else
+                {
+                    <header><strong>@(comment.Author ?? "Не зафиксировано")</strong><time>@EquipmentText.Moment(comment.Occurred)</time></header>
+                    @if (comment.RelatedId is { } related)
+                    { <p class="request-muted">Исправление @if(comment.OriginalHidden) { <span>скрытого комментария</span> } else { <span>комментария № @related</span> }</p> }
+                    @if (comment.Body is { } body) { <p class="repair-multiline">@body</p> }
+                    <partial name="_RepairEventFiles" model="comment.Files" />
+                    @if (comment.CanCorrect)
+                    { <button type="button" class="repair-comment-correct" data-correct-comment="@comment.Id">Исправить отдельным комментарием</button>
+                      <noscript><p>Для исправления укажите номер @comment.Id в поле «Исправляет комментарий».</p></noscript> }
+                    @if (comment.CanModerate)
+                    {
+                        <details class="request-disclosure"><summary>Скрыть комментарий</summary>
+                        <form method="post" action="@Command($"comments/{comment.Id}/hide")" data-event-form data-event-operation="hide-comment">
+                            @Html.AntiForgeryToken()<input type="hidden" name="CommandId" value="@Guid.NewGuid()" />
+                            <label>Причина модерации<input name="Reason" required data-max-runes="2000" /></label>
+                            <button class="button button--outline" type="submit">Подтвердить скрытие</button>
+                            <p class="form-message" data-event-message role="status" hidden></p>
+                        </form></details>
+                    }
+                }
+            </li>
+        }
+        </ol>
+        @if (discussion.Comments.Newer is { } newer)
+        { <nav class="repair-pagination"><a href="@Link("comments", after: newer)">Следующие 25</a><a href="@Link("comments", latest: true)">К последним сообщениям</a></nav> }
+        @if (discussion.CanComment)
+        {
+            <form method="post" enctype="multipart/form-data" action="@Command("comments")" class="repair-comment-form" data-event-form data-event-operation="comment">
+                @Html.AntiForgeryToken()<input type="hidden" name="CommandId" value="@discussion.CommentInput.CommandId" />
+                <label for="comment-body">Добавить комментарий</label>
+                <textarea id="comment-body" name="Body" rows="3" data-max-runes="3000" placeholder="Уточнение по ремонту">@discussion.CommentInput.Body</textarea>
+                @Html.ValidationMessage("Body") @Html.ValidationMessage("RelatedEventId")
+                <details class="request-disclosure" data-comment-correction><summary>Исправляет комментарий</summary>
+                    <label for="comment-related">Номер собственного комментария</label><input id="comment-related" name="RelatedEventId" type="number" min="1" value="@discussion.CommentInput.RelatedEventId" />
+                    <p class="request-muted">Оригинал сохранится. Для самостоятельного уточнения оставьте поле пустым.</p>
+                </details>
+                <label for="comment-files">Документы и фотографии</label><input id="comment-files" name="Files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg" />
+                @Html.ValidationMessage("Files")
+                <p class="request-muted">PDF, JPEG, PNG · до 5 файлов · 20 МиБ на файл · 50 МиБ за отправку · 100 МиБ на заявку. PDF скачивается отдельно.</p>
+                <div class="repair-result-actions"><button type="submit" class="button button--primary">Отправить</button><button type="button" class="button button--outline" data-event-check hidden>Проверить результат</button></div>
+                <p class="form-message" data-event-message role="status" hidden></p>
+            </form>
+        }
+        else { <p class="request-muted">Добавление комментариев недоступно. История сохранена для чтения.</p> }
+    }
+    </div>
+</section>
+}

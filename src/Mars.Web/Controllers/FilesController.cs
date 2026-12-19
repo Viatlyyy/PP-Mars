@@ -1,6 +1,7 @@
 using Mars.Web.Auth;
 using Mars.Web.EquipmentRegistry;
 using Mars.Web.Files;
+using Mars.Web.RepairRegistry;
 using Mars.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
@@ -12,7 +13,7 @@ namespace Mars.Web.Controllers;
 [Authorize]
 [Route("files/{id:guid}")]
 public sealed class FilesController(EquipmentDocuments documents, EquipmentTransactions transactions, PrivateFiles storage,
-    MarsDbContext db,
+    MarsDbContext db, RepairCommands repairs,
     RequestCorrelation correlation, ILogger<FilesController> logger) : Controller
 {
     [HttpGet("download")]
@@ -40,6 +41,7 @@ public sealed class FilesController(EquipmentDocuments documents, EquipmentTrans
             return Challenge();
 
         EquipmentFile? file;
+        RepairFileRead? privateRead = null;
         try
         {
             var parent = await db.Attachments.Where(row => row.Id == id).Select(row =>
@@ -51,7 +53,14 @@ public sealed class FilesController(EquipmentDocuments documents, EquipmentTrans
                         : row.EquipmentId != null || row.EquipmentSourceId != null
                             ? FileParent.Equipment
                             : FileParent.Missing).SingleOrDefaultAsync(cancellation);
-            file = parent == FileParent.Equipment ? await documents.ReadAsync(actor, id, cancellation) : null;
+            var preview = rendition != FileRendition.Download;
+            var thumbnailOnly = rendition == FileRendition.Thumbnail;
+            privateRead = parent switch
+            {
+                FileParent.Repair => await repairs.ReadFileAsync(actor, id, preview, thumbnailOnly, cancellation),
+                _ => null
+            };
+            file = parent == FileParent.Equipment ? await documents.ReadAsync(actor, id, cancellation) : privateRead?.File;
         }
         catch (EquipmentProblem problem) when (problem.Status == StatusCodes.Status401Unauthorized)
         {
@@ -67,8 +76,8 @@ public sealed class FilesController(EquipmentDocuments documents, EquipmentTrans
         var image = file.MediaType is PrivateFiles.JpegMediaType or PrivateFiles.PngMediaType;
         if (rendition == FileRendition.Thumbnail && !image)
             return NotFound();
-        var thumbnail = rendition != FileRendition.Download && image;
-        var stream = await storage.OpenAsync(file.Id, file.MediaType, thumbnail, cancellation);
+        var thumbnail = privateRead?.Thumbnail ?? (rendition != FileRendition.Download && image);
+        var stream = privateRead is null ? await storage.OpenAsync(file.Id, file.MediaType, thumbnail, cancellation) : privateRead.Stream;
         if (stream is null)
         {
             logger.LogWarning("Ready private file unavailable. Attachment {AttachmentId}, request {Correlation}, rendition {Thumbnail}.",
