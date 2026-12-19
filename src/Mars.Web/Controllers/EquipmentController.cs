@@ -1,6 +1,7 @@
 using Mars.Data.Model;
 using Mars.Web.Auth;
 using Mars.Web.EquipmentRegistry;
+using Mars.Web.MaintenanceRegistry;
 using Mars.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -191,6 +192,7 @@ public sealed class EquipmentController(EquipmentQueries queries, EquipmentComma
         CancellationToken cancellation) => transactions.RunAsync(actor, async fresh =>
     {
         var machine = await transactions.LockEquipmentAsync(fresh, id, null, cancellation, write: false);
+        query.MaintenanceBack = MaintenanceNavigation.TaskReturn(HttpContext, query.MaintenanceBack);
         var backUrl = EquipmentNavigation.Back(BasePath, back, fresh.Account.IsGlobal);
         if (back is null && machine.Mode == EquipmentMode.Reference)
             backUrl = BasePath + "/references";

@@ -100,3 +100,88 @@ public sealed record MaintenanceFilter
         _ => "Укажите допустимое значение фильтра."
     }, field);
 }
+
+public sealed record MaintenanceOption(long Id, string Name);
+
+public sealed record MaintenanceRow(long Id, string Title, long EquipmentId, string Equipment, string? Inventory,
+    bool CanReadEquipment, long SiteId, string Site, string? Assignee, MaintenanceStatus Status, DateTime StartAt,
+    DateTime EndAt, bool IsVoided)
+{
+    public DateOnly Day => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(StartAt, EquipmentText.Moscow));
+    public string Time => TimeZoneInfo.ConvertTimeFromUtc(StartAt, EquipmentText.Moscow).ToString("HH:mm", CultureInfo.InvariantCulture);
+    public bool Overdue(DateTime at) => !IsVoided && EndAt < at && Status is MaintenanceStatus.Scheduled or MaintenanceStatus.InProgress;
+    public string EquipmentLabel => Inventory ?? Equipment;
+}
+
+public sealed record MaintenanceDay(DateOnly Date, int Count, IReadOnlyList<MaintenanceRow> Rows);
+public sealed record MaintenanceFilterOptions(IReadOnlyList<MaintenanceOption> Sites, MaintenanceOption? Machine,
+    MaintenanceOption? Person);
+public sealed record MaintenancePage(MaintenanceFilter Filter, DateOnly Today, DateTime AtUtc, bool CanPlan, int Count,
+    MaintenanceFilterOptions Options, IReadOnlyList<MaintenanceDay> Days, IReadOnlyList<MaintenanceRow> Rows,
+    MaintenanceCard? Card = null, string? Error = null)
+{
+    public string? BadFilter { get; init; }
+    public IQueryCollection? SubmittedQuery { get; init; }
+    public MaintenanceOperationError? OperationError { get; init; }
+    public int Pages => Math.Max(1, (int)Math.Ceiling((double)Count / Filter.Size));
+}
+
+public sealed record MaintenanceCard(MaintenanceTask Task, MaintenanceRow Row, bool Expanded, bool CanPlan,
+    bool CanWork, bool CanVoid, bool IsCoordinator, bool IsAdmin, bool CanStart, string? ChecklistError,
+    IReadOnlyList<MaintenanceCheckRow> Checklist, IReadOnlyList<MaintenanceOption> Related, string ReturnUrl,
+    long ActorId, int HistoryPage = 1, long? BeforeComment = null, long? AfterComment = null)
+{
+    public IReadOnlyList<MaintenanceOption> ActingPeople { get; init; } = [];
+    public MaintenanceDiscussionView? Discussion { get; init; }
+    public MaintenanceRepairOptions? RepairOptions { get; init; }
+    public int RepairFor { get; init; }
+    public string? RepairSearch { get; init; }
+    public int Marked => Checklist.Count(item => item.Outcome is not null);
+}
+
+public sealed record MaintenanceCheckRow(int Position, string Description, MaintenanceItemOutcome? Outcome,
+    string? Explanation, string? Marker, DateTime? MarkedAt, bool HasLink, string? RepairNumber, long? RepairId)
+{
+    public int[]? SharedIssuePositions { get; init; }
+    public string? SharedIssueExplanation { get; init; }
+}
+
+public sealed record MaintenanceActionView(MaintenanceCard Card, MaintenanceOperationError? Error = null, bool WithActing = false);
+public sealed record MaintenanceItemView(MaintenanceCard Card, MaintenanceCheckRow Item, MaintenanceOperationError? Error);
+
+public sealed record MaintenanceOperationError(string Operation, string Message, string Field,
+    IReadOnlyDictionary<string, string?> Values);
+
+public static class MaintenanceText
+{
+    public static string Status(MaintenanceStatus status) => EquipmentText.Maintenance(status);
+
+    public static string HistoryAction(string kind) => kind switch
+    {
+        WorkEventKind.Created => "Задание запланировано",
+        WorkEventKind.StatusChanged => "Статус изменён",
+        "PlanChanged" => "Сроки изменены",
+        "AssignmentChanged" => "Назначение изменено",
+        "TaskEdited" => "Содержание задания изменено",
+        "OverlapConfirmed" => "Пересечение подтверждено",
+        "ChecklistMarked" => "Пункт отмечен",
+        "ChecklistCorrected" => "Отметка исправлена",
+        "ChecklistCleared" => "Отметка снята",
+        "IssueLinked" => "Заявка связана с проблемой",
+        "IssueLinkChanged" => "Связь с заявкой изменена",
+        "SharedIssueConfirmed" => "Общая неисправность подтверждена",
+        "Voided" => "Задание отмечено ошибочным",
+        "FilesAdded" => "Файлы добавлены",
+        "FileHidden" => "Файл скрыт",
+        WorkEventKind.CommentHidden => "Комментарий скрыт",
+        _ => "Событие задания"
+    };
+
+    public static string Outcome(MaintenanceItemOutcome outcome) => outcome switch
+    {
+        MaintenanceItemOutcome.Done => "Выполнено",
+        MaintenanceItemOutcome.NotApplicable => "Не применимо",
+        MaintenanceItemOutcome.Issue => "Проблема",
+        _ => "Не зафиксировано"
+    };
+}

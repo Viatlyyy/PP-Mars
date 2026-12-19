@@ -13,6 +13,8 @@
     var isEquipmentIndex = isEquipment && (!equipmentSubpath.HasValue || equipmentSubpath == "/");
     var isRequests = Context.Request.Path.StartsWithSegments("/requests", out var requestsSubpath);
     var isRequestsIndex = isRequests && (!requestsSubpath.HasValue || requestsSubpath == "/");
+    var isMaintenance = Context.Request.Path.StartsWithSegments("/maintenance", out var maintenanceSubpath);
+    var isMaintenanceIndex = isMaintenance && (!maintenanceSubpath.HasValue || maintenanceSubpath == "/");
     var title = ViewData["Title"] as string;
     var icons = Url.Content("~/img/icons.svg");
     var initials = account is null ? "" : string.Concat(account.FullName
@@ -56,6 +58,10 @@
                         <a class="sidebar-link" href="@Url.Content("~/equipment")" aria-current="@(isEquipmentIndex ? "page" : isEquipment ? "location" : null)">
                             <svg class="icon" aria-hidden="true" focusable="false"><use href="@(icons)#equipment"></use></svg>
                             Оборудование
+                        </a>
+                        <a class="sidebar-link" href="@Url.Content("~/maintenance")" aria-current="@(isMaintenanceIndex ? "page" : isMaintenance ? "location" : null)">
+                            <svg class="icon" aria-hidden="true" focusable="false"><use href="@(icons)#wrench"></use></svg>
+                            Обслуживание
                         </a>
                     }
                     @if (account?.IsGlobal == true)
@@ -101,6 +107,11 @@
                     {
                         <a href="@(ViewData["RequestsBack"] is string back && back.StartsWith(Url.Content("~/requests"), StringComparison.Ordinal) ? back : Url.Content("~/requests"))">Заявки</a>
                         <span class="breadcrumb-chevron" aria-hidden="true">/</span>
+                    }
+                    @if (isMaintenance)
+                    {
+                        <a href="@Url.Content("~/maintenance")">Обслуживание</a>
+                        <svg class="icon breadcrumb-chevron" aria-hidden="true" focusable="false"><use href="@(icons)#chevron-right"></use></svg>
                     }
                     <span>@(ViewData["Breadcrumb"] as string ?? title)</span>
                 </nav>

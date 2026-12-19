@@ -47,7 +47,7 @@
                     @foreach (var task in Model.MaintenanceHistory)
                     {
                         <tr data-equipment-maintenance-id="@task.Id">
-                            <td>@task.Title</td>
+                            <td><a class="equipment-link" href="@QueryHelpers.AddQueryString(maintenance+"/"+task.Id,"returnUrl",context)">@task.Title</a></td>
                             <td>@EquipmentText.Moment(task.PlannedStartAt)</td>
                             <td>@EquipmentText.Maintenance(task.Status)
                                 @if (task.IsVoided) { <small class="equipment-maintenance-late">Ошибочная запись</small> }
@@ -61,4 +61,5 @@
         </div>
         <partial name="_DetailPaging.cshtml" model="Model" />
     }
+    <a class="equipment-link" href="@maintenance?view=list&amp;period=all&amp;history=1&amp;equipmentId=@Model.Machine.Id">Открыть в реестре ТО <span aria-hidden="true">→</span></a>
 </section>

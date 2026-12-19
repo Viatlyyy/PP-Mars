@@ -14,7 +14,7 @@
         <div class="equipment-maintenance-summary">
             <svg class="icon" aria-hidden="true"><use href="@(icons)#calendar"></use></svg>
             <div>
-                @task.Title
+                <a class="equipment-link" href="@QueryHelpers.AddQueryString(maintenance+"/"+task.Id,"returnUrl",profile)">@task.Title</a>
                 <time datetime="@task.PlannedStartAt.ToString("O",CultureInfo.InvariantCulture)">@EquipmentText.Moment(task.PlannedStartAt) · Москва</time>
                 <span>@EquipmentText.Maintenance(task.Status) · @(task.Assignee ?? "Не назначен")</span>
                 @if (task.IsOverdue) { <strong class="equipment-maintenance-late">Просрочено</strong> }
@@ -26,6 +26,7 @@
                 @foreach (var entry in Model.NearestChecklist) { <li>@entry</li> }
             </ul>
         }
+        <a class="equipment-link" href="@maintenance?view=list&amp;period=all&amp;equipmentId=@equipmentId&amp;status=Scheduled&amp;status=InProgress">Открыть план <span aria-hidden="true">→</span></a>
     }
     else
     {

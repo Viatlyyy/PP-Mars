@@ -64,7 +64,7 @@
                                 <td>
                                     @if (row.NearestMaintenanceAt is { } at)
                                     {
-                                        @EquipmentText.Moment(at)
+                                        <a class="equipment-link" href="@Url.Content("~/maintenance")?view=list&amp;period=all&amp;status=Scheduled&amp;status=InProgress&amp;equipmentId=@row.Id">@EquipmentText.Moment(at)</a>
                                     }
                                     else
                                     {
