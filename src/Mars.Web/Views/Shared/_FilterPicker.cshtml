@@ -1,0 +1,20 @@
+@model FilterPicker
+<section class="filter-picker" data-filter-picker aria-labelledby="filter-picker-title">
+    <h1 id="filter-picker-title">@Model.Title</h1>
+    <a class="button button--outline filter-picker-back" href="@Model.BackUrl">К фильтрам</a>
+    <form class="filter-picker-search" action="@Model.ActionUrl" method="get" data-filter-picker-form>
+        @foreach (var field in Model.Fields)
+        {
+            <input type="hidden" name="@field.Key" value="@field.Value" />
+        }
+        <label for="filter-picker-search">Поиск вариантов</label>
+        <div>
+            <input class="form-input" type="search" id="filter-picker-search" name="optionSearch"
+                   value="@Model.Input.Search" maxlength="100" placeholder="@Model.Placeholder"
+                   autocomplete="off" data-filter-picker-search />
+            <button type="submit" class="button button--outline">Найти</button>
+        </div>
+    </form>
+    <p class="filter-picker-status" data-filter-picker-status role="status" hidden></p>
+    <partial name="_FilterPickerResults" model="Model" />
+</section>

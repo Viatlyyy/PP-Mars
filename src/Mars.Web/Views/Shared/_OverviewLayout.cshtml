@@ -9,6 +9,8 @@
     var isHelp = controller == "Home" && action == "Help" || controller == "Account" && action == "LoginHelp";
     var isUsers = Context.Request.Path.StartsWithSegments("/users", out var usersSubpath);
     var isUsersIndex = isUsers && (!usersSubpath.HasValue || usersSubpath == "/");
+    var isEquipment = Context.Request.Path.StartsWithSegments("/equipment", out var equipmentSubpath);
+    var isEquipmentIndex = isEquipment && (!equipmentSubpath.HasValue || equipmentSubpath == "/");
     var title = ViewData["Title"] as string;
     var icons = Url.Content("~/img/icons.svg");
     var initials = account is null ? "" : string.Concat(account.FullName
@@ -45,6 +47,10 @@
                 <nav class="sidebar-nav" id="primary-navigation" aria-label="Основная навигация">
                     @if (account is not null)
                     {
+                        <a class="sidebar-link" href="@Url.Content("~/equipment")" aria-current="@(isEquipmentIndex ? "page" : isEquipment ? "location" : null)">
+                            <svg class="icon" aria-hidden="true" focusable="false"><use href="@(icons)#equipment"></use></svg>
+                            Оборудование
+                        </a>
                     }
                     @if (account?.IsGlobal == true)
                     {
@@ -79,6 +85,11 @@
                     {
                         <a href="@Url.Content("~/users")">Пользователи</a>
                         <svg class="icon breadcrumb-chevron" aria-hidden="true" focusable="false"><use href="@(icons)#chevron-right"></use></svg>
+                    }
+                    @if (isEquipment && !isEquipmentIndex)
+                    {
+                        <a href="@(ViewData["EquipmentBack"] as string ?? Url.Content("~/equipment"))">Оборудование</a>
+                        <span class="breadcrumb-chevron" aria-hidden="true">/</span>
                     }
                     <span>@(ViewData["Breadcrumb"] as string ?? title)</span>
                 </nav>

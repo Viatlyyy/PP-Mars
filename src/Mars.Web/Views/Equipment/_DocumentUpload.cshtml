@@ -1,0 +1,43 @@
+@model EquipmentDetailPage
+@{
+    var icons = Url.Content("~/img/icons.svg");
+    var rows = Model.UploadInput?.Documents.Take(5).ToList() ?? [];
+    if (rows.Count == 0) rows.Add(new EquipmentDocumentInput());
+    if (rows[0].Kind is null && rows[0].ReplaceId is { } replace)
+    {
+        rows[0].Kind = Model.Documents.FirstOrDefault(file => file.Id == replace)?.Kind;
+    }
+}
+<details class="equipment-details equipment-document-form" open="@(Model.Panel == "documents-upload")">
+    <summary class="button button--primary">
+        <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg> Добавить документы
+        <svg class="icon equipment-chevron" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+    </summary>
+    <form action="@Model.Post("documents/upload")" method="post" class="equipment-form" enctype="multipart/form-data" data-equipment-edit data-equipment-files data-equipment-upload data-equipment-rejected="@(!ViewData.ModelState.IsValid ? "true" : null)">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Version" value="@(Model.UploadInput?.Version ?? Model.Machine.Version)" />
+        <input type="hidden" name="CommandId" value="@(Model.UploadInput?.CommandId ?? Guid.NewGuid())" />
+        <p class="equipment-muted">
+            PDF, JPEG или PNG. До 20 МиБ на файл, до пяти файлов и 50 МиБ за одну отправку, включая файл происхождения фотографии.
+            При загрузке нового паспорта или фотографии предыдущая версия сохраняется в истории.
+        </p>
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <p class="form-message form-message--notice">После ошибки выберите файлы заново.</p>
+        }
+        <p class="form-message form-message--error" role="alert" tabindex="-1" data-equipment-file-message hidden></p>
+        <div class="equipment-upload-list" data-equipment-upload-list>
+            @for (var i = 0; i < rows.Count; i++)
+            {
+                <partial name="_DocumentFields.cshtml" model="rows[i]" view-data="@(new ViewDataDictionary(ViewData) { ["Index"] = i, ["Documents"] = Model.Documents })" />
+            }
+        </div>
+        <template data-equipment-document-template>
+            <partial name="_DocumentFields.cshtml" model="@(new EquipmentDocumentInput())" view-data="@(new ViewDataDictionary(ViewData) { ["Index"] = -1, ["Documents"] = Model.Documents })" />
+        </template>
+        <div class="equipment-form-actions">
+            <button type="submit" class="button button--primary">Загрузить</button>
+            <button type="button" class="button button--outline" data-equipment-add-document hidden>Ещё документ</button>
+        </div>
+    </form>
+</details>

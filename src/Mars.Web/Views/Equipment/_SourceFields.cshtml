@@ -1,0 +1,100 @@
+@using Mars.Data.Model
+@model EquipmentInput
+@{
+    var op = (string)ViewData["Operation"]!;
+    var reference = (bool?)ViewData["Reference"] == true;
+    var required = op is not ("edit" or "restore");
+    var fields = EquipmentText.Facts.Where(fact => fact.Key != "photo_allowed");
+}
+<fieldset>
+    <legend>Источник и подтверждение</legend>
+    <small>
+        @(required
+            ? "Укажите источник и отметьте сведения, которые проверили по нему."
+            : op == "restore" ? "При необходимости приложите новый источник актуальных сведений." : "При изменении подтверждаемых сведений заполните этот блок и отметьте проверенные актуальные значения.")
+        @if (reference)
+        {
+            <text>Для закупки можно подтвердить только наименование.</text>
+        }
+    </small>
+    <div class="form-field">
+        <label asp-for="Source.Kind">Тип источника</label>
+        <select asp-for="Source.Kind" class="form-input" required="@required">
+            <option value="">Выберите тип</option>
+            @foreach (var kind in Enum.GetValues<EquipmentSourceKind>())
+            {
+                <option value="@kind">@EquipmentText.SourceKind(kind)</option>
+            }
+        </select>
+        <span asp-validation-for="Source.Kind" class="equipment-muted"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Source.Evidence">Характер сведений</label>
+        <select asp-for="Source.Evidence" class="form-input" required="@required">
+            <option value="">Выберите характер сведений</option>
+            @foreach (var evidence in Enum.GetValues<EquipmentEvidence>())
+            {
+                <option value="@evidence">@EquipmentText.Evidence(evidence)</option>
+            }
+        </select>
+        <span asp-validation-for="Source.Evidence" class="equipment-muted"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Source.Title">Наименование источника</label>
+        <input asp-for="Source.Title" class="form-input" required="@required" minlength="3" maxlength="250" />
+        <span asp-validation-for="Source.Title" class="equipment-muted"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Source.DocumentOn">Дата документа</label>
+        <input type="date" asp-for="Source.DocumentOn" class="form-input" />
+        <span asp-validation-for="Source.DocumentOn" class="equipment-muted"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Source.EvidenceOn">Дата сведений</label>
+        <input type="date" asp-for="Source.EvidenceOn" class="form-input" />
+        <span asp-validation-for="Source.EvidenceOn" class="equipment-muted"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Source.Locator">Страница, пункт или место в источнике</label>
+        <input asp-for="Source.Locator" class="form-input" required="@required" maxlength="300" />
+        <span asp-validation-for="Source.Locator" class="equipment-muted"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Source.SourceUrl">Ссылка на источник</label>
+        <input asp-for="Source.SourceUrl" class="form-input" type="url" maxlength="2048" placeholder="https://" />
+        <span asp-validation-for="Source.SourceUrl" class="equipment-muted"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Source.File">Или файл источника</label>
+        <input asp-for="Source.File" class="form-input" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+        <small>PDF, JPEG или PNG. До 20 МиБ на файл.</small>
+        @if (Model.Source.File is not null)
+        {
+            <small>После ошибки выберите файл заново.</small>
+        }
+        <span asp-validation-for="Source.File" class="equipment-muted"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Source.VerificationNotes">Пояснение к проверке</label>
+        <textarea asp-for="Source.VerificationNotes" class="form-input" maxlength="2000"></textarea>
+        <small>Если дата неизвестна, оставьте её пустой и поясните причину.</small>
+        <span asp-validation-for="Source.VerificationNotes" class="equipment-muted"></span>
+    </div>
+    <fieldset>
+        <legend>Подтверждённые сведения</legend>
+        <div class="equipment-checks">
+            @foreach (var field in fields)
+            {
+                <label class="equipment-filter-option">
+                    <input type="checkbox" name="Source.Fields" value="@field.Key" checked="@Model.Source.Fields.Contains(field.Key)" />
+                    @field.Value
+                </label>
+            }
+        </div>
+        <span asp-validation-for="Source.Fields" class="equipment-muted"></span>
+    </fieldset>
+    <label class="equipment-filter-option">
+        <input asp-for="Source.Confirmed" required="@required" /> Я проверил выбранные сведения по этому источнику
+    </label>
+    <span asp-validation-for="Source.Confirmed" class="equipment-muted"></span>
+</fieldset>

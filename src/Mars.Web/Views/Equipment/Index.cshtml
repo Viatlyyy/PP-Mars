@@ -1,0 +1,68 @@
+@model EquipmentListPage
+@{
+    Layout = "_OverviewLayout";
+    var title = Model.References ? "Источники оборудования" : "Оборудование";
+    var createLabel = Model.References ? "Добавить упоминание" : "Добавить оборудование";
+    var icons = Url.Content("~/img/icons.svg");
+    ViewData["Title"] = title;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/equipment.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/js/equipment.js" asp-append-version="true" defer></script>
+}
+<div class="equipment-page @(Model.Input is null ? "" : "equipment-page--panel")" data-equipment-page>
+    <div>
+        <header class="equipment-heading">
+            <div>
+                <h1 id="page-title">@title</h1>
+                <p>@(Model.References ? "Справочные упоминания для проверки" : "Реестр оборудования участка")</p>
+            </div>
+            @if (Model.References || Model.CanEdit)
+            {
+                <a id="equipment-add" class="button button--primary equipment-add" href="@Model.Url("new")" data-equipment-create>
+                    <svg class="icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>@createLabel
+                </a>
+            }
+        </header>
+        @if (Model.CanReadReferences || Model.References)
+        {
+            <nav class="equipment-nav" aria-label="Подразделы оборудования">
+                @if (Model.References)
+                {
+                    <a class="equipment-link" href="@Model.BasePath">Рабочий реестр</a>
+                }
+                else
+                {
+                    <a class="equipment-link" href="@(Model.BasePath)/references">Источники оборудования</a>
+                }
+            </nav>
+        }
+        @if (Model.Feedback is not null)
+        {
+            <p class="form-message form-message--success equipment-feedback" role="status">@Model.Feedback</p>
+        }
+        <partial name="_Filters.cshtml" model="Model" />
+        <div class="form-message form-message--error equipment-retry" data-equipment-error hidden>
+            <p role="alert">Реестр не удалось обновить. Проверьте подключение и повторите попытку.</p>
+            <button class="button button--outline" type="button" data-equipment-retry>Повторить</button>
+        </div>
+        <div class="equipment-results" data-equipment-results>
+            <p class="equipment-loading" role="status" data-equipment-status></p>
+            <section class="equipment-card equipment-results-card" aria-label="Результаты поиска">
+                <partial name="_Results.cshtml" model="Model" />
+            </section>
+        </div>
+    </div>
+    @if (Model.Input is not null)
+    {
+        var panelData = new ViewDataDictionary(ViewData)
+        {
+            ["Operation"] = "new", ["Reference"] = Model.References, ["PanelTitle"] = createLabel,
+            ["Close"] = Model.Url() + "#equipment-add", ["Post"] = Model.CreateUrl(),
+            ["Sites"] = Model.Sites, ["People"] = Model.People
+        };
+        <partial name="_Panel.cshtml" model="Model.Input" view-data="panelData" />
+    }
+</div>

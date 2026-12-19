@@ -1,0 +1,20 @@
+@model Guid
+@{
+    var detail = (EquipmentDetailPage)ViewData["Detail"]!;
+    var failed = detail.HideAttachmentId == Model;
+    var icons = Url.Content("~/img/icons.svg");
+}
+<details class="equipment-details equipment-hide-form" open="@failed">
+    <summary class="equipment-icon-action">
+        <svg class="icon" aria-hidden="true"><use href="@(icons)#eye-off"></use></svg> Скрыть
+    </summary>
+    <form class="equipment-form" action="@detail.Post($"documents/{Model}/hide")" method="post" data-equipment-edit data-equipment-rejected="@(failed ? "true" : null)">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Version" value="@(failed ? detail.HideInput?.Version : detail.Machine.Version)" />
+        <label class="form-field">
+            Причина скрытия
+            <textarea class="form-input" name="Reason" required maxlength="2000">@(failed ? detail.HideInput?.Reason : null)</textarea>
+        </label>
+        <button class="button button--outline" type="submit">Скрыть файл</button>
+    </form>
+</details>

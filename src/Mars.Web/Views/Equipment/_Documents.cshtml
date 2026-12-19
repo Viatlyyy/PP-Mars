@@ -1,0 +1,93 @@
+@using Mars.Data.Model
+@model EquipmentDetailPage
+@{
+    var canWrite = Model.CanEdit && !Model.Machine.IsArchived;
+    var icons = Url.Content("~/img/icons.svg");
+    var files = Url.Content("~/files");
+    var versionsUrl = Model.Query.Older ? Model.Url(page: 1).Replace("&older=true", "") : Model.Url(page: 1) + "&older=true";
+}
+<section class="equipment-card equipment-documents" aria-labelledby="equipment-documents-title">
+    <h2 id="equipment-documents-title">Документы</h2>
+    @if (!ViewData.ModelState.IsValid && Model.Panel is ("documents-upload" or "documents-hide"))
+    {
+        @Html.ValidationSummary(false, "Проверьте форму", new { @class = "form-message form-message--error equipment-form-message", role = "alert", tabindex = "-1" })
+        @if (Context.Response.StatusCode == 409)
+        {
+            <p><a class="equipment-link" href="@Model.Url()">Обновить данные карточки</a></p>
+        }
+    }
+    @if (canWrite)
+    {
+        <partial name="_DocumentUpload.cshtml" model="Model" />
+    }
+    <p>
+        <a class="equipment-link" href="@versionsUrl">@(Model.Query.Older ? "Показать только актуальные документы" : "Показать предыдущие версии")</a>
+    </p>
+    @if (Model.Documents.Count == 0)
+    {
+        <p class="equipment-muted">Доступных документов пока нет.</p>
+    }
+    else
+    {
+        <div class="equipment-table-scroll" role="region" aria-label="Таблица документов" tabindex="0">
+            <table class="equipment-table equipment-table--compact">
+                <thead><tr><th scope="col">Документ</th><th scope="col">Версия / дата</th><th scope="col">Актуальность</th><th scope="col">Загрузил(а)</th><th scope="col">Размер</th><th scope="col">Действия</th></tr></thead>
+                <tbody>
+                @foreach (var file in Model.Documents)
+                {
+                    <tr>
+                        <td><strong>@(file.Title ?? file.OriginalName)</strong><br/><span class="equipment-muted">@EquipmentText.Document(file.Kind)</span></td>
+                        <td>@(file.Revision ?? "—")</td>
+                        <td>
+                            @if (file.State == FileState.Hidden)
+                            {
+                                <span class="equipment-badge equipment-badge--archived">Скрыт</span>
+                                <small class="equipment-muted equipment-file-note">@file.HiddenBy · @EquipmentText.Moment(file.HiddenAt)@if (file.HiddenReason is not null) { <text><br/>@file.HiddenReason</text> }</small>
+                            }
+                            else if (file.ReplacedAt is { } replaced)
+                            {
+                                <span class="equipment-badge">Предыдущая версия</span>
+                                <small class="equipment-muted equipment-file-note">Замена @EquipmentText.Moment(replaced)</small>
+                            }
+                            else
+                            {
+                                <span class="equipment-badge equipment-badge--operational">Актуальный</span>
+                            }
+                        </td>
+                        <td>@file.Author<br/><small class="equipment-muted">@EquipmentText.Moment(file.UploadedAt)</small></td>
+                        <td>@EquipmentText.Size(file.SizeBytes)</td>
+                        <td>
+                            @if (file.State == FileState.Ready)
+                            {
+                                <div class="equipment-actions">
+                                    <a class="equipment-icon-action" href="@files/@file.Id/preview" target="_blank" rel="noopener noreferrer" aria-label="Открыть @(file.Title ?? file.OriginalName)">
+                                        <svg class="icon" aria-hidden="true"><use href="@(icons)#eye"></use></svg> Открыть
+                                    </a>
+                                    <a class="equipment-icon-action" href="@files/@file.Id/download" aria-label="Скачать @(file.Title ?? file.OriginalName)">
+                                        <svg class="icon" aria-hidden="true"><use href="@(icons)#download"></use></svg> Скачать
+                                    </a>
+                                </div>
+                                @if (canWrite)
+                                {
+                                    @if (file.ReplacedAt is null && file.Kind is EquipmentDocumentKind.Instruction or EquipmentDocumentKind.Act or EquipmentDocumentKind.Other)
+                                    {
+                                        var replace = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
+                                            Model.Url(panel: "documents-upload", page: Model.Query.Page), "replaceId", file.Id.ToString());
+                                        <a class="equipment-icon-action" href="@replace">Новая версия</a>
+                                    }
+                                    <partial name="_DocumentHide.cshtml" model="file.Id" view-data="@(new ViewDataDictionary(ViewData) { ["Detail"] = Model })" />
+                                }
+                            }
+                            else
+                            {
+                                <span class="equipment-muted">Содержимое недоступно</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_DetailPaging.cshtml" model="Model" />
+    }
+</section>

@@ -1,0 +1,89 @@
+using Mars.Web.Auth;
+using Mars.Web.EquipmentRegistry;
+using Mars.Web.Files;
+using Mars.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
+
+namespace Mars.Web.Controllers;
+
+[Authorize]
+[Route("files/{id:guid}")]
+public sealed class FilesController(EquipmentDocuments documents, EquipmentTransactions transactions, PrivateFiles storage,
+    MarsDbContext db,
+    RequestCorrelation correlation, ILogger<FilesController> logger) : Controller
+{
+    [HttpGet("download")]
+    public Task<IActionResult> Download(Guid id, CancellationToken cancellation) =>
+        ReadAsync(id, FileRendition.Download, cancellation);
+
+    [HttpGet("preview")]
+    public Task<IActionResult> Preview(Guid id, CancellationToken cancellation) =>
+        ReadAsync(id, FileRendition.Preview, cancellation);
+
+    [HttpGet("thumbnail")]
+    public Task<IActionResult> Thumbnail(Guid id, CancellationToken cancellation) =>
+        ReadAsync(id, FileRendition.Thumbnail, cancellation);
+
+    private async Task<IActionResult> ReadAsync(Guid id, FileRendition rendition, CancellationToken cancellation)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.ContentSecurityPolicy = "sandbox; default-src 'none'; frame-ancestors 'none'";
+        Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+
+        var actor = await transactions.ReadActorAsync(HttpContext);
+        if (actor is null)
+            return Challenge();
+
+        EquipmentFile? file;
+        try
+        {
+            var parent = await db.Attachments.Where(row => row.Id == id).Select(row =>
+                row.MaintenanceTaskId != null || db.WorkEvents.Any(entry =>
+                    entry.Id == row.WorkEventId && entry.MaintenanceTaskId != null)
+                    ? FileParent.Maintenance
+                    : row.RepairRequestId != null || row.WorkEventId != null
+                        ? FileParent.Repair
+                        : row.EquipmentId != null || row.EquipmentSourceId != null
+                            ? FileParent.Equipment
+                            : FileParent.Missing).SingleOrDefaultAsync(cancellation);
+            file = parent == FileParent.Equipment ? await documents.ReadAsync(actor, id, cancellation) : null;
+        }
+        catch (EquipmentProblem problem) when (problem.Status == StatusCodes.Status401Unauthorized)
+        {
+            return Challenge();
+        }
+        catch (EquipmentProblem problem) when (problem.Status is StatusCodes.Status403Forbidden or StatusCodes.Status404NotFound)
+        {
+            return NotFound();
+        }
+        if (file is null)
+            return NotFound();
+
+        var image = file.MediaType is PrivateFiles.JpegMediaType or PrivateFiles.PngMediaType;
+        if (rendition == FileRendition.Thumbnail && !image)
+            return NotFound();
+        var thumbnail = rendition != FileRendition.Download && image;
+        var stream = await storage.OpenAsync(file.Id, file.MediaType, thumbnail, cancellation);
+        if (stream is null)
+        {
+            logger.LogWarning("Ready private file unavailable. Attachment {AttachmentId}, request {Correlation}, rendition {Thumbnail}.",
+                file.Id, correlation.Id, thumbnail);
+            return NotFound($"Файл временно недоступен. Если ошибка повторяется, обратитесь к администратору. Код обращения {correlation.Id:N}.");
+        }
+
+        if (!thumbnail)
+            return File(stream, file.MediaType, file.OriginalName);
+        var disposition = new ContentDispositionHeaderValue("inline");
+        disposition.SetHttpFileName(file.OriginalName);
+        Response.Headers.ContentDisposition = disposition.ToString();
+        return File(stream, file.MediaType);
+    }
+
+    private enum FileParent { Missing, Equipment, Repair, Maintenance }
+    private enum FileRendition { Download, Preview, Thumbnail }
+}

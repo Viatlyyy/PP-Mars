@@ -1,0 +1,15 @@
+@model EquipmentDetailPage
+@if (Model.Pages > 1)
+{
+    <nav class="equipment-paging equipment-list-footer" aria-label="Страницы раздела">
+        @if (Model.Query.Page > 1)
+        {
+            <a class="button button--outline" href="@Model.Url(page: Model.Query.Page - 1)" aria-label="Предыдущая страница">←</a>
+        }
+        <span>Страница @Model.Query.Page из @Model.Pages</span>
+        @if (Model.Query.Page < Model.Pages)
+        {
+            <a class="button button--outline" href="@Model.Url(page: Model.Query.Page + 1)" aria-label="Следующая страница">→</a>
+        }
+    </nav>
+}
