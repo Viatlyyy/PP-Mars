@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using Mars.Data;
 using Mars.Web.Auth;
+using Mars.Web.Files;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -26,6 +27,8 @@ builder.Services.AddScoped<MarsCookieEvents>();
 builder.Services.AddScoped<AdministratorBootstrap>();
 builder.Services.AddScoped<AdminQueries>();
 builder.Services.AddScoped<AdminCommands>();
+builder.Services.AddSingleton<PrivateFiles>();
+builder.Services.AddHostedService<PrivateFileCleanupService>();
 builder.Services.AddSingleton<DummyPasswordCheck>();
 builder.Services.AddSingleton<LoginRateLimiter>();
 builder.Services.AddMarsData(builder.Configuration);
@@ -108,6 +111,7 @@ if (bootstrap)
     return;
 }
 
+app.Services.GetRequiredService<PrivateFiles>().ConfigureMultipartTemp();
 
 if (proxyAddresses.Length > 0 && !builder.Configuration.GetValue<bool>("ForwardedHeaders_Enabled"))
     app.UseForwardedHeaders();
