@@ -97,7 +97,6 @@
 .help-disclosure p+p { margin-block-start:.8rem; }
 .help-disclosure::details-content,.dashboard-subject::details-content { opacity:0; transform:translateY(-3px); transition:opacity var(--motion-toggle) var(--ease),transform var(--motion-toggle) var(--ease),content-visibility var(--motion-toggle) allow-discrete; }
 .help-disclosure[open]::details-content,.dashboard-subject[open]::details-content { opacity:1; transform:translateY(0); }
-.training-banner { padding:.4rem 1rem; background:var(--amber-wash); color:#715013; font-size:.82rem; border-block-end:1px solid var(--border); }
 @keyframes dashboard-spin { to { transform:rotate(360deg); } }
 @keyframes dashboard-value { from { opacity:.45; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
 @keyframes dashboard-message-out { to { opacity:0; transform:translateY(-3px); } }

@@ -369,7 +369,7 @@ th[aria-sort] .report-sort::after, .report-sort:is(:hover, :focus-visible)::afte
     .report-print-document { display: block; padding: 0; max-inline-size: none; animation: none; }
     .report-print-document > * { margin-block-end: 4mm; }
     .report-print :is(.report-surface, .report-table thead th) { background: #fff; color: #000; border-color: #999; }
-    .report-print .report-note, .report-print :is(dt, .training-banner) { color: #222; }
+    .report-print .report-note, .report-print dt { color: #222; }
     .report-print .report-surface { padding: 2.5mm; }
     .report-print tr { break-inside: avoid; }
     .report-print :is(h1, h2, thead) { break-after: avoid; }

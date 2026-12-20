@@ -1,6 +1,5 @@
 @using Mars.Application.Reports
 @model ReportPage
-@inject IConfiguration Configuration
 @{
     Layout = null;
     var snapshot = Model.Snapshot!;
@@ -25,10 +24,6 @@
         <a class="button button--outline" href="@(Url.Content("~/reports/") + Model.Token)">К сформированному отчёту</a>
         <button class="button button--primary" type="button" data-report-print hidden>Печать</button>
     </div>
-    @if (Configuration.GetValue<bool>("Application:TrainingEnvironment"))
-    {
-        <p class="training-banner">Демонстрационная база</p>
-    }
     <h1>@title</h1>
     <partial name="_SnapshotContext" model="snapshot" />
     <p class="report-note">Печатная сводка. Первичные записи доступны в детализации и CSV.</p>

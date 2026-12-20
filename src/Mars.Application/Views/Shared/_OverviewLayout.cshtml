@@ -1,7 +1,6 @@
 @using System.Globalization
 @using Mars.Application.Reports
 @inject Mars.Application.Auth.CurrentAccount CurrentAccount
-@inject IConfiguration Configuration
 @{
     var account = CurrentAccount.Value;
     var controller = ViewContext.RouteData.Values["controller"] as string;
@@ -170,10 +169,6 @@
             </header>
 
             <main id="main" class="overview-main page-enter" aria-labelledby="page-title">
-                @if (Configuration.GetValue<bool>("Application:TrainingEnvironment"))
-                {
-                    <p class="training-banner">Демонстрационная база</p>
-                }
                 @RenderBody()
             </main>
         </div>

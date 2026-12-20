@@ -13,7 +13,7 @@ internal static class PresentationSetup
 {
     private const string Database = "mars_presentation";
     private const string Login = "mars_presentation_web";
-    private const string ScriptHash = "C60CAF112856E3FDE98519985A9DDA3CD3A8B2306A9DCE078AFA6F29444E1F22";
+    private const string ScriptHash = "5E72C8B39F13F1A8AEEC0112D8AD0EC2E4662B49524099B73463B7CC2B5220FF";
 
     public static async Task<int> RunAsync(string[] args)
     {
@@ -41,7 +41,7 @@ internal static class PresentationSetup
             if (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))) != ScriptHash)
                 throw new InvalidOperationException("Файл presentation.sql отличается от проверенного образца.");
             var pdf = await File.ReadAllBytesAsync(Path.Combine(folder, "placement.pdf"));
-            if (Convert.ToHexString(SHA256.HashData(pdf)) != "52721737F40FECBBD950F3C7DF1965DAF21F15FACF576A6751EC8DEE0ED7D7D8")
+            if (Convert.ToHexString(SHA256.HashData(pdf)) != "EEB88CBD95FEA8B5CD6D3DAA8CC7E2D95C565AF6D77522A48813D37C96C3D7C2")
                 throw new InvalidOperationException("Файл placement.pdf повреждён.");
 
             Console.WriteLine($"Создание новой базы {Database} на 127.0.0.1, порт {port}.");
@@ -63,7 +63,7 @@ internal static class PresentationSetup
                 throw new InvalidOperationException("База или роль уже существует. Перезапись запрещена.");
 
             var first = ReadSecret("Новый пароль администратора сайта, 12–128 символов");
-            var others = ReadSecret("Другой пароль для семи демонстрационных сотрудников, 12–128 символов");
+            var others = ReadSecret("Другой пароль для остальных семи пользователей, 12–128 символов");
             if (first.Length is < 12 or > 128 || others.Length is < 12 or > 128 ||
                 first == others || first == admin.Password || others == admin.Password)
                 throw new InvalidOperationException("Проверьте длину паролей. Все три пароля должны различаться.");

@@ -732,5 +732,4 @@ a:active { color: var(--ink); }
     .overview-cards { grid-template-columns: minmax(0, 1fr); }
     .overview-card { padding: var(--space-2); }
 }
-.training-banner { margin-block-end:1rem; padding:.4rem 1rem; background:var(--amber-wash); border:1px solid var(--border); border-radius:var(--radius-control); color:#715013; font-size:.82rem; }
 :root { --request-border:#cdd5e2; --request-header:#e4eaf3; --request-blue:#cfe6fc; --request-green:#daf0e0; --request-yellow:#ffe8bd; --request-red:#ffd7d9; }
