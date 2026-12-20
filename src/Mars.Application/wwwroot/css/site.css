@@ -1,5 +1,6 @@
 :root {
     color-scheme: light;
+    scroll-behavior: smooth;
 
     --font-sans: "Segoe UI", Arial, sans-serif;
     --font-brand: "Arial Black", "Segoe UI", Arial, sans-serif;

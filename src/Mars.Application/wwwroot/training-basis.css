@@ -1,3 +1,4 @@
+:root { scroll-behavior: smooth; }
 body { margin: 0; color: #17213a; font: 16px/1.5 system-ui,sans-serif; }
 main { max-width: 62rem; margin: auto; padding: 2rem; }
 h1 { line-height: 1.15; }

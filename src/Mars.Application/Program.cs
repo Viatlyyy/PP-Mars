@@ -21,6 +21,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+#if DEBUG
+if (args.FirstOrDefault() == "prepare-demo")
+{
+    Environment.ExitCode = await PresentationSetup.RunAsync(args);
+    return;
+}
+#endif
+
 var bootstrap = args.FirstOrDefault() == "bootstrap-admin";
 var builder = WebApplication.CreateBuilder(bootstrap ? [] : args);
 builder.Services.AddSingleton(TimeProvider.System);
@@ -309,6 +317,7 @@ static Task WriteErrorAsync(HttpContext context, int status, string title, strin
     return context.Response.WriteAsync($"""
         <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>{safeTitle} — МАРС</title><link rel="stylesheet" href="{pathBase}/css/site.css">
+        <script src="{pathBase}/js/scroll.js" defer></script>
         <link rel="icon" href="{pathBase}/img/favicon.svg" type="image/svg+xml"></head>
         <body><main class="auth-card service-error page-enter"><h1>{safeTitle}</h1>
         <p>{safeMessage}</p><p class="auth-links"><a href="{pathBase}/account/login">На страницу входа</a></p></main></body></html>

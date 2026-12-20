@@ -257,7 +257,7 @@
         } catch {
             error.textContent = "Не удалось получить результат. Проверьте список. Чтобы получить новый пароль, начните сброс заново.";
             error.hidden = false;
-            error.scrollIntoView({ block: "nearest" });
+            marsScroll.intoView(error);
         } finally {
             setSending(form, false);
         }

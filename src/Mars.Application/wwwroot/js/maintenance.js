@@ -190,9 +190,9 @@
             (selectPanel ? newPanel?.querySelector('[data-maint-focus]') : null) ||
             sameControl || page.querySelector('[data-maint-focus], #page-title');
         focus?.focus({ preventScroll: true });
-        if (hash) hash.scrollIntoView({ block: 'start' });
-        else if (dayCell && sameControl) sameControl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        else if (!options.keepScroll) window.scrollTo(0, 0);
+        if (hash) marsScroll.intoView(hash, 'start');
+        else if (dayCell && sameControl) marsScroll.intoView(sameControl);
+        else if (!options.keepScroll) marsScroll.top();
     }
 
     async function read(address, options = {}) {

@@ -393,7 +393,7 @@
                 oldSection.replaceWith(section);
                 if (updateUrl) history.pushState(history.state, "", url);
                 section.querySelector("[aria-current=page]").focus({ preventScroll: true });
-                if (updateUrl) section.scrollIntoView({ block: "nearest" });
+                if (updateUrl) marsScroll.intoView(section);
             }
             showMessage(notice, "");
             displayedUrl = location.href;
